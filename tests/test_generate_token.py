@@ -38,7 +38,7 @@ def test_exits_zero_with_valid_env() -> None:
 
 @pytest.mark.skip(reason="requires python-jose and python-dotenv: install in SPEC-02")
 def test_output_is_valid_jwt_with_correct_claims() -> None:
-    from jose import jwt  # noqa: PLC0415
+    from jose import jwt  # noqa: PLC0415  # type: ignore[import-untyped]
 
     result = subprocess.run(
         [sys.executable, SCRIPT],
