@@ -1,0 +1,14 @@
+# Production overrides — fully populated in SPEC-27.
+# Services to configure:
+#   backend:        resource limits, Azure Container Apps target, Key Vault secrets
+#   frontend:       CDN-served static build
+#   mcp-codebase:   internal network only, no external port binding
+#   mcp-confluence: internal network only
+#   mcp-jira:       internal network only
+#   qdrant:         replaced by Azure Cognitive Search or managed Qdrant
+#   redis:          replaced by Azure Cache for Redis
+#   postgres:       replaced by Azure Database for PostgreSQL
+
+version: '3.9'
+
+services: {}

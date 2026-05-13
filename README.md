@@ -1,0 +1,120 @@
+# Enterprise AI Copilot
+
+## What This Is
+
+An enterprise-grade, full-stack AI copilot built with CopilotKit and LangChain that provides
+context-aware code suggestions, automated documentation generation, and natural language database
+querying. The copilot integrates with Azure OpenAI via a private endpoint, exposes MCP tool
+servers for Confluence, Jira, and a local codebase index, and enforces user-scoped permissions
+via JWT token forwarding.
+
+Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless-ngx)
+(Python + TypeScript, ~70k LOC).
+
+## Architecture
+
+> Detailed architecture diagram added in SPEC-07 (FastAPI scaffold).
+
+- **Frontend:** React 18 + TypeScript + CopilotKit — talks only to the FastAPI backend
+- **Backend:** FastAPI + LangChain ReAct agent + Azure OpenAI (GPT-4o)
+- **MCP Servers:** Three FastAPI microservices — codebase, Confluence, Jira
+- **Vector DB:** Qdrant (Docker) — all queries are permission-scoped by JWT claims
+- **Auth:** HS256 JWT for local dev; Azure AD JWKS in production
+
+## Specs Status
+
+| Spec | Title | Branch | Status |
+|------|-------|--------|--------|
+| SPEC-01 | Repository & Project Structure | spec/01-repo-structure | 🔄 In Progress |
+| SPEC-02 | Local Development Environment | spec/02-local-dev-env | ⏳ Not Started |
+| SPEC-03 | Azure OpenAI Integration | spec/03-azure-openai-integration | ⏳ Not Started |
+| SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ⏳ Not Started |
+| SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira-importer | ⏳ Not Started |
+| SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence-importer | ⏳ Not Started |
+| SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ⏳ Not Started |
+| SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ⏳ Not Started |
+| SPEC-09 | Vector Database Setup | spec/09-vector-database | ⏳ Not Started |
+| SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ⏳ Not Started |
+| SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ⏳ Not Started |
+| SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ⏳ Not Started |
+| SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ⏳ Not Started |
+| SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ⏳ Not Started |
+| SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
+| SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ⏳ Not Started |
+| SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ⏳ Not Started |
+| SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ⏳ Not Started |
+| SPEC-19 | Audit Logging | spec/19-audit-logging | ⏳ Not Started |
+| SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ⏳ Not Started |
+| SPEC-21 | Query Response Cache | spec/21-query-cache | ⏳ Not Started |
+| SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ⏳ Not Started |
+| SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ⏳ Not Started |
+| SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ⏳ Not Started |
+| SPEC-25 | NL Query UI | spec/25-nl-query-ui | ⏳ Not Started |
+| SPEC-26 | Private VNet Deployment | spec/26-vnet-deployment | ⏳ Not Started |
+| SPEC-27 | Docker Production Compose | spec/27-docker-production | ⏳ Not Started |
+
+## Setup & Running Locally
+
+```bash
+# 1. Copy env template and fill in values
+cp .env.example .env
+
+# 2. Generate a dev JWT token
+python scripts/generate_dev_token.py
+# Copy the output into DEV_JWT_TOKEN in your .env
+
+# 3. Start infrastructure services (qdrant, redis, postgres)
+docker-compose up -d
+
+# 4. Install backend dependencies (SPEC-02)
+cd backend && pip install -r requirements.txt && cd ..
+
+# 5. Install frontend dependencies (SPEC-02)
+cd frontend && npm install && cd ..
+```
+
+## Environment Variables
+
+All required environment variables are documented in `.env.example`.
+Copy it to `.env` and fill in real values. Never commit `.env`.
+
+## Services & Ports
+
+| Service | Port | Notes |
+|---------|------|-------|
+| backend | 8000 | FastAPI app (SPEC-07) |
+| frontend | 3000 | React/Vite dev server (SPEC-22) |
+| mcp-codebase | 8001 | Codebase MCP server (SPEC-10) |
+| mcp-confluence | 8002 | Confluence MCP server (SPEC-11) |
+| mcp-jira | 8003 | Jira MCP server (SPEC-12) |
+| qdrant | 6333 | Vector database |
+| redis | 6379 | Cache + task queue |
+| postgres | 5432 | Relational database |
+
+## How to Run Tests
+
+```bash
+# Backend tests
+cd backend && pytest tests/ -v --cov=app --cov-report=term-missing && cd ..
+
+# Frontend tests (after npm install in SPEC-02)
+cd frontend && npm run test && npm run typecheck && npm run lint && cd ..
+
+# Integration tests (after SPEC-07+)
+docker-compose up -d
+pytest tests/integration/ -v
+
+# Pre-merge safety check
+bash scripts/pre-merge-check.sh
+```
+
+## Changelog
+
+### SPEC-01 — Repository & Project Structure (merged: 2026-05-13)
+- Initialized git repository; established main and spec branch conventions
+- Created full directory structure per CLAUDE.md
+- Configured ruff, mypy, pytest for backend; TypeScript/eslint/prettier scaffold for frontend
+- Added scripts/generate_dev_token.py (active in SPEC-02) and scripts/pre-merge-check.sh
+- Added docker-compose.yml; infrastructure services active, app services scaffolded
+- Written README.md with all 27 specs in status table
+- Tests: test_pre_merge_check.py passing (2 tests); test_generate_token.py deferred to SPEC-02

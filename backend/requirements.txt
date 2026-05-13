@@ -1,0 +1,1 @@
+# Populated in SPEC-07 (FastAPI Application Scaffold)
