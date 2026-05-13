@@ -3,8 +3,6 @@ import os
 import subprocess
 import sys
 
-import pytest
-
 
 SCRIPT = "scripts/generate_dev_token.py"
 _VALID_SECRET = "a-test-secret-that-is-at-least-32-chars-long"
