@@ -16,8 +16,14 @@ _VALID_ENV = {
     "AZURE_OPENAI_API_KEY": "test-key",
     "AZURE_OPENAI_DEPLOYMENT_NAME": "gpt-4o",
     "AZURE_OPENAI_EMBEDDING_DEPLOYMENT": "text-embedding-3-small",
+    # Pin version explicitly so the test isn't affected by whatever the real .env has
+    "AZURE_OPENAI_API_VERSION": "2024-02-01",
     "JWT_SECRET": "test-secret-that-is-at-least-32-chars-long",
     "DATABASE_URL": "postgresql://user:pass@localhost:5432/test",
+    # Override real .env Atlassian values — tests check the empty-string defaults
+    "ATLASSIAN_DOMAIN": "",
+    "ATLASSIAN_EMAIL": "",
+    "ATLASSIAN_API_TOKEN": "",
 }
 
 

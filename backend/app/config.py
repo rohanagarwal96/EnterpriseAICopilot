@@ -5,8 +5,8 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolve .env relative to this file so Settings works regardless of CWD.
-# The canonical location is backend/.env (one level above this file's package).
-_ENV_FILE = Path(__file__).parent.parent / ".env"
+# Path: backend/app/config.py -> backend/app/ -> backend/ -> repo-root -> .env
+_ENV_FILE = Path(__file__).parent.parent.parent / ".env"
 
 
 class Settings(BaseSettings):
