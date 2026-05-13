@@ -26,7 +26,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | Spec | Title | Branch | Status |
 |------|-------|--------|--------|
 | SPEC-01 | Repository & Project Structure | spec/01-repo-structure | ✅ Complete |
-| SPEC-02 | Local Development Environment | spec/02-local-dev-env | ⏳ Not Started |
+| SPEC-02 | Local Development Environment | spec/02-local-dev-env | ✅ Complete |
 | SPEC-03 | Azure OpenAI Integration | spec/03-azure-openai-integration | ⏳ Not Started |
 | SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ⏳ Not Started |
 | SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira-importer | ⏳ Not Started |
@@ -118,3 +118,13 @@ bash scripts/pre-merge-check.sh
 - Added docker-compose.yml; infrastructure services active, app services scaffolded
 - Written README.md with all 27 specs in status table
 - Tests: test_pre_merge_check.py passing (2 tests); test_generate_token.py deferred to SPEC-02
+
+### SPEC-02 — Local Development Environment (merged: 2026-05-13)
+- Updated docker-compose.yml: healthchecks on all three infra services, copilot-net bridge network, container names (copilot-qdrant/redis/postgres), redis_data volume, postgres env-var credentials, init.sql mount
+- Added scripts/setup-local.sh (venv creation, image pull, docker compose up --wait)
+- Added scripts/reset-local.sh (docker compose down -v)
+- Added requirements-dev.txt and repo-root .venv (requests, docker, psycopg2, redis, python-jose, python-dotenv)
+- Updated pre-merge-check.sh: venv activation, Docker health guard for integration tests
+- Added tests/integration/test_infrastructure.py: 4 tests, all passing
+- Unskipped tests/test_generate_token.py: 3 tests now passing
+- Tests: 10 passing (1 backend + 5 unit + 4 integration), exit 0
