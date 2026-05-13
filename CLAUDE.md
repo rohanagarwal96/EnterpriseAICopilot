@@ -274,10 +274,17 @@ enterprise-ai-copilot/
 │   ├── openai.bicep
 │   └── container-apps.bicep
 │
-├── specs/                           ← one markdown file per spec
-│   ├── SPEC-01-repo-structure.md
-│   ├── SPEC-02-local-dev-env.md
-│   └── ...
+├── specs/                           ← one markdown file per spec, grouped by phase
+│   ├── README.md                    ← index of all specs
+│   ├── phase-1-foundation/
+│   ├── phase-2-test-data/
+│   ├── phase-3-backend-core/
+│   ├── phase-4-mcp-servers/
+│   ├── phase-5-auth/
+│   ├── phase-6-features/
+│   ├── phase-7-enterprise/
+│   ├── phase-8-frontend/
+│   └── phase-9-deployment/
 │
 └── docs/                            ← architecture decisions (ADRs)
     ├── ADR-001-langchain-vs-llamaindex.md
