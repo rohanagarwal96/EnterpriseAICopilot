@@ -1,33 +1,70 @@
 version: '3.9'
 
-# Infrastructure services start cleanly with official images.
+# Infrastructure services — start with: docker compose up -d qdrant redis postgres --wait
 # Application services are commented out — Dockerfiles added in their spec:
 #   backend: SPEC-07, frontend: SPEC-22
 #   mcp-codebase: SPEC-10, mcp-confluence: SPEC-11, mcp-jira: SPEC-12
 
+networks:
+  copilot-net:
+    driver: bridge
+
+volumes:
+  qdrant_data:
+  redis_data:
+  postgres_data:
+
 services:
   qdrant:
-    image: qdrant/qdrant
+    image: qdrant/qdrant:latest
+    container_name: copilot-qdrant
     ports:
       - "6333:6333"
+      - "6334:6334"
     volumes:
       - qdrant_data:/qdrant/storage
+    networks:
+      - copilot-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: redis:7-alpine
+    container_name: copilot-redis
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - copilot-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   postgres:
     image: postgres:15
+    container_name: copilot-postgres
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: pass
-      POSTGRES_DB: copilot
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - copilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   # backend:                          # Dockerfile added in SPEC-07
   #   build: ./backend
@@ -35,31 +72,32 @@ services:
   #     - "8000:8000"
   #   depends_on: [qdrant, redis, postgres]
   #   env_file: .env
+  #   networks: [copilot-net]
 
   # frontend:                         # Dockerfile added in SPEC-22
   #   build: ./frontend
   #   ports:
   #     - "3000:3000"
   #   depends_on: [backend]
+  #   networks: [copilot-net]
 
   # mcp-codebase:                     # Dockerfile added in SPEC-10
   #   build: ./mcp-servers/codebase
   #   ports:
   #     - "8001:8001"
   #   env_file: .env
+  #   networks: [copilot-net]
 
   # mcp-confluence:                   # Dockerfile added in SPEC-11
   #   build: ./mcp-servers/confluence
   #   ports:
   #     - "8002:8002"
   #   env_file: .env
+  #   networks: [copilot-net]
 
   # mcp-jira:                         # Dockerfile added in SPEC-12
   #   build: ./mcp-servers/jira
   #   ports:
   #     - "8003:8003"
   #   env_file: .env
-
-volumes:
-  qdrant_data:
-  postgres_data:
+  #   networks: [copilot-net]
