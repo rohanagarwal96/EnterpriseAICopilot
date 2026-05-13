@@ -1,8 +1,4 @@
-"""Tests for scripts/generate_dev_token.py.
-
-All tests are skipped in SPEC-01. python-jose and python-dotenv are
-installed in SPEC-02. Unskip these tests at the start of SPEC-02.
-"""
+"""Tests for scripts/generate_dev_token.py."""
 import os
 import subprocess
 import sys
@@ -19,7 +15,6 @@ def _env_with(**overrides: str) -> dict[str, str]:
     return {**os.environ, **overrides}
 
 
-@pytest.mark.skip(reason="requires python-jose and python-dotenv: install in SPEC-02")
 def test_exits_zero_with_valid_env() -> None:
     result = subprocess.run(
         [sys.executable, SCRIPT],
@@ -36,7 +31,6 @@ def test_exits_zero_with_valid_env() -> None:
     assert result.stdout.strip() != ""
 
 
-@pytest.mark.skip(reason="requires python-jose and python-dotenv: install in SPEC-02")
 def test_output_is_valid_jwt_with_correct_claims() -> None:
     from jose import jwt  # noqa: PLC0415  # type: ignore[import-untyped]
 
@@ -58,14 +52,17 @@ def test_output_is_valid_jwt_with_correct_claims() -> None:
     assert "codebase:read" in payload["scopes"]
 
 
-@pytest.mark.skip(reason="requires python-jose and python-dotenv: install in SPEC-02")
 def test_exits_nonzero_when_jwt_secret_missing() -> None:
-    env = {k: v for k, v in os.environ.items() if k != "JWT_SECRET"}
+    # Pass JWT_SECRET="" (empty string) rather than removing the key.
+    # load_dotenv() in the script searches upward from the script's location
+    # and would find .env at the repo root, re-adding JWT_SECRET if the key
+    # were absent. An empty string is falsy: `not ""` is True, so the script
+    # still exits 1 with the expected error message.
     result = subprocess.run(
         [sys.executable, SCRIPT],
         capture_output=True,
         text=True,
-        env=env,
+        env=_env_with(JWT_SECRET=""),
     )
     assert result.returncode != 0
     assert "JWT_SECRET" in result.stderr
