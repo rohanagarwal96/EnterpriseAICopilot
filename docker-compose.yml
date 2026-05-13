@@ -26,10 +26,13 @@ services:
     networks:
       - copilot-net
     healthcheck:
+      # qdrant/qdrant is a minimal image with no curl/wget; use bash TCP check.
+      # start_period gives qdrant time to initialize before retries count.
       test: ["CMD", "bash", "-c", "echo '' > /dev/tcp/localhost/6333"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 15s
 
   redis:
     image: redis:7-alpine
