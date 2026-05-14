@@ -1,6 +1,7 @@
 """Tests for MCPClient in app.agent.mcp_client."""
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 
 
@@ -70,7 +71,6 @@ async def test_invoke_raises_mcp_auth_error_on_401() -> None:
 
 @pytest.mark.asyncio
 async def test_invoke_raises_http_status_error_on_non_401_failure() -> None:
-    import httpx
     from app.agent.mcp_client import MCPClient
 
     mock_resp = MagicMock()
