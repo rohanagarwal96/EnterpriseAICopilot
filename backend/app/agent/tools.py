@@ -1,23 +1,99 @@
-"""Tool registry for the LangChain agent. Stub implementations replaced in SPEC-10-12."""
+"""Tool registry for the LangChain agent."""
+import httpx
 from langchain_core.tools import BaseTool, tool
+
+from app.config import get_settings
+
+
+class ToolError(Exception):
+    pass
+
+
+class MCPClient:
+    """Thin async client for any MCP server's /invoke endpoint."""
+
+    def __init__(self, base_url: str, user_token: str) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._token = user_token
+
+    async def invoke(self, tool_name: str, input_data: dict) -> str:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            try:
+                resp = await client.post(
+                    f"{self._base_url}/invoke",
+                    json={"tool": tool_name, "input": input_data},
+                    headers={"Authorization": f"Bearer {self._token}"},
+                )
+                resp.raise_for_status()
+                return str(resp.json()["output"])
+            except httpx.HTTPStatusError as exc:
+                raise ToolError(
+                    f"MCP error {exc.response.status_code}: {exc.response.text}"
+                ) from exc
+            except httpx.RequestError as exc:
+                raise ToolError(f"MCP unreachable: {exc}") from exc
 
 
 def get_tools(user_token: str) -> list[BaseTool]:
-    """Return the list of tools available to the agent for the given user."""
+    """Return all agent tools for the given user token."""
+    settings = get_settings()
+    codebase = MCPClient(settings.mcp_codebase_url, user_token)
+    confluence = MCPClient(settings.mcp_confluence_url, user_token)
+    jira = MCPClient(settings.mcp_jira_url, user_token)
 
+    # ── Codebase tools ────────────────────────────────────────────────
     @tool
-    def search_codebase(query: str) -> str:
+    async def search_codebase(query: str) -> str:
         """Search the paperless-ngx codebase for relevant code."""
-        return f"[STUB — implemented in SPEC-10] query: {query}"
+        try:
+            return await codebase.invoke("search_codebase", {"query": query})
+        except ToolError as exc:
+            return f"[codebase error] {exc}"
 
     @tool
-    def search_confluence(query: str) -> str:
+    async def get_file(file_path: str) -> str:
+        """Retrieve the full content of a source file by relative path."""
+        try:
+            return await codebase.invoke("get_file", {"file_path": file_path})
+        except ToolError as exc:
+            return f"[codebase error] {exc}"
+
+    @tool
+    async def list_directory(directory_path: str) -> str:
+        """List files and subdirectories at a relative path in the codebase."""
+        try:
+            return await codebase.invoke("list_directory", {"directory_path": directory_path})
+        except ToolError as exc:
+            return f"[codebase error] {exc}"
+
+    @tool
+    async def get_symbol(symbol_name: str) -> str:
+        """Look up a function or class by name in the codebase."""
+        try:
+            return await codebase.invoke("get_symbol", {"symbol_name": symbol_name})
+        except ToolError as exc:
+            return f"[codebase error] {exc}"
+
+    # ── Confluence tools (STUB — replaced in SPEC-11) ─────────────────
+    @tool
+    async def search_confluence(query: str) -> str:
         """Search Confluence documentation for relevant pages."""
-        return f"[STUB — implemented in SPEC-11] query: {query}"
+        try:
+            return await confluence.invoke("search_confluence", {"query": query})
+        except ToolError as exc:
+            return f"[STUB — implemented in SPEC-11] query: {query} error: {exc}"
 
+    # ── Jira tools (STUB — replaced in SPEC-12) ───────────────────────
     @tool
-    def search_jira(query: str) -> str:
+    async def search_jira(query: str) -> str:
         """Search Jira for relevant tickets."""
-        return f"[STUB — implemented in SPEC-12] query: {query}"
+        try:
+            return await jira.invoke("search_jira", {"query": query})
+        except ToolError as exc:
+            return f"[STUB — implemented in SPEC-12] query: {query} error: {exc}"
 
-    return [search_codebase, search_confluence, search_jira]
+    return [
+        search_codebase, get_file, list_directory, get_symbol,
+        search_confluence,
+        search_jira,
+    ]
