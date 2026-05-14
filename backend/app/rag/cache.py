@@ -24,28 +24,14 @@ def hash_query(query: str, scopes: list[str]) -> str:
 
 
 async def cache_get(key: str) -> list[dict[str, object]] | None:
-    """Return cached JSON list or None on miss.
-
-    Returns None on Redis connection errors (e.g., closed event loop in tests).
-    """
-    try:
-        raw = await get_cache_redis().get(key)
-        if raw is None:
-            return None
-        result: list[dict[str, object]] = json.loads(raw)
-        return result
-    except (RuntimeError, Exception) as e:  # RuntimeError: Event loop is closed
-        # Silently fail on connection errors — cache miss, query proceeds
+    """Return cached JSON list or None on miss."""
+    raw = await get_cache_redis().get(key)
+    if raw is None:
         return None
+    result: list[dict[str, object]] = json.loads(raw)
+    return result
 
 
 async def cache_set(key: str, data: list[dict[str, object]], ttl: int) -> None:
-    """Serialize and store data with the given TTL (seconds).
-
-    Silently fails on Redis connection errors (e.g., closed event loop in tests).
-    """
-    try:
-        await get_cache_redis().set(key, json.dumps(data), ex=ttl)
-    except (RuntimeError, Exception):  # RuntimeError: Event loop is closed
-        # Silently fail on connection errors — just skip caching
-        pass
+    """Serialize and store data with the given TTL (seconds)."""
+    await get_cache_redis().set(key, json.dumps(data), ex=ttl)
