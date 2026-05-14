@@ -16,7 +16,7 @@ class MCPClient:
         self._base_url = base_url.rstrip("/")
         self._token = user_token
 
-    async def invoke(self, tool_name: str, input_data: dict) -> str:
+    async def invoke(self, tool_name: str, input_data: dict[str, object]) -> str:
         async with httpx.AsyncClient(timeout=30.0) as client:
             try:
                 resp = await client.post(
