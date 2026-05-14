@@ -27,7 +27,7 @@ echo "--- Backend: tests ---"
 (cd backend && python -m pytest tests/ -v)
 
 echo "--- Unit tests ---"
-export PYTHONPATH=".:backend"
+export PYTHONPATH=".:backend:data-import"
 python -m pytest tests/test_pre_merge_check.py tests/test_generate_token.py tests/unit/ -v
 
 echo "--- Integration tests ---"

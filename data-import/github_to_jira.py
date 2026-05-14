@@ -42,7 +42,7 @@ def build_jira_payload(issue: dict, project_key: str) -> dict:
             "summary": issue["title"],
             "description": markdown_to_adf(full_text),
             "issuetype": {"name": "Task"},
-            "labels": [label["name"].replace(" ", "-") for label in issue.get("labels", [])],
+            "labels": [label["name"] for label in issue.get("labels", [])],
         }
     }
 
