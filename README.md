@@ -40,7 +40,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ⏳ Not Started |
 | SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ⏳ Not Started |
 | SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
-| SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ⏳ Not Started |
+| SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ✅ Complete |
 | SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ⏳ Not Started |
 | SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ⏳ Not Started |
 | SPEC-19 | Audit Logging | spec/19-audit-logging | ⏳ Not Started |
@@ -206,3 +206,10 @@ bash scripts/pre-merge-check.sh
 - ADF-to-text parser handles paragraphs, lists, headings, code blocks
 - Integration tests marked @pytest.mark.integration (skip without real credentials)
 - Backend agent now has all 12 tools — Phase 4 complete
+
+### SPEC-16 — JWT Authentication (merged: 2026-05-14)
+- GET /health and /ready remain public; POST /api/chat requires Bearer JWT
+- Missing/expired/malformed tokens return 401 with typed error dict
+- UserContext(user_id, scopes, raw_token) available in every authenticated route
+- ChatRequest.user_token removed — token comes exclusively from Authorization header
+- Tests: 6 auth middleware + 3 route protection, all passing
