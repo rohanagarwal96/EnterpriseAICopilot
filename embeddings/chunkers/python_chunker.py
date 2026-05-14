@@ -18,6 +18,7 @@ def chunk(text: str, file_path: Path) -> list[Chunk]:
 
 
 def _ast_chunk(text: str, file_path: Path) -> list[Chunk]:
+    """Walk top-level AST nodes and emit one Chunk per function/class definition."""
     tree = ast.parse(text)
     lines = text.splitlines()
     chunks: list[Chunk] = []
@@ -50,7 +51,7 @@ def _ast_chunk(text: str, file_path: Path) -> list[Chunk]:
 
 
 def _fixed_chunk(text: str, file_path: Path, offset: int = 0) -> list[Chunk]:
-    """Fallback: fixed-size chunks with overlap."""
+    """Split text into fixed-size token windows with overlap; fallback for oversized or unparseable files."""
     import tiktoken
 
     enc = tiktoken.get_encoding("cl100k_base")

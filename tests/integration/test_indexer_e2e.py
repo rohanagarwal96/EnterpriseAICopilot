@@ -3,6 +3,7 @@
 Requires: Qdrant running (docker compose up -d qdrant)
 Run: pytest tests/integration/test_indexer_e2e.py -v -m integration
 """
+import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,7 +11,7 @@ import pytest
 from qdrant_client import QdrantClient
 
 _FIXTURES = Path(__file__).parent.parent / "fixtures" / "indexer"
-_QDRANT_URL = "http://localhost:6333"
+_QDRANT_URL = os.environ.get("QDRANT_URL", "http://localhost:6333")
 _TEST_COLLECTION = "test_codebase_indexer"
 _VECTOR_SIZE = 1536
 
@@ -21,12 +22,12 @@ def clean_test_collection() -> None:
     client = QdrantClient(url=_QDRANT_URL)
     try:
         client.delete_collection(_TEST_COLLECTION)
-    except Exception:
+    except Exception:  # collection may not exist yet
         pass
     yield
     try:
         client.delete_collection(_TEST_COLLECTION)
-    except Exception:
+    except Exception:  # collection may not exist yet
         pass
 
 

@@ -21,13 +21,11 @@ class QdrantHelper:
         self, name: str, vector_size: int = 1536, recreate: bool = False
     ) -> None:
         """Create the collection if it does not exist. Delete first if recreate=True."""
-        if recreate:
-            try:
-                self._client.delete_collection(name)
-            except Exception:
-                pass  # collection did not exist
-
         existing_names = {c.name for c in self._client.get_collections().collections}
+        if recreate and name in existing_names:
+            self._client.delete_collection(name)
+            existing_names.discard(name)
+
         if name not in existing_names:
             self._client.create_collection(
                 collection_name=name,
