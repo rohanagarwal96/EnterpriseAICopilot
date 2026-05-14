@@ -99,7 +99,7 @@ def run_indexer(
 
             try:
                 text = file_path.read_text(encoding="utf-8", errors="ignore")
-            except Exception:
+            except OSError:
                 continue
 
             language = detect_language(file_path)
