@@ -69,3 +69,54 @@ def save_imported_ids(ids: set[int]) -> None:
 def filter_new_issues(issues: list[dict], known_ids: set[int]) -> list[dict]:
     """Return only issues whose GitHub id is not in known_ids."""
     return [i for i in issues if i["id"] not in known_ids]
+
+
+# ---------------------------------------------------------------------------
+# GitHub API
+# ---------------------------------------------------------------------------
+
+
+def _parse_next_link(link_header: str) -> str | None:
+    """Extract the 'next' page URL from a GitHub Link response header."""
+    if not link_header:
+        return None
+    for part in link_header.split(","):
+        segments = part.strip().split(";")
+        if len(segments) < 2:
+            continue
+        url = segments[0].strip().strip("<>")
+        if any('rel="next"' in seg for seg in segments[1:]):
+            return url
+    return None
+
+
+def fetch_issues(token: str, repo: str, limit: int | None = None) -> list[dict]:
+    """Fetch all open issues from a GitHub repo, respecting rate limits."""
+    url = "https://api.github.com/repos/{}/issues".format(repo)
+    params: dict = {"state": "open", "per_page": 100}
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github.v3+json",
+    }
+    issues: list[dict] = []
+
+    while url:
+        response = requests.get(url, params=params, headers=headers)
+        response.raise_for_status()
+
+        remaining = int(response.headers.get("X-RateLimit-Remaining", 1000))
+        if remaining < 10:
+            reset_ts = int(response.headers.get("X-RateLimit-Reset", 0))
+            sleep_secs = max(1, reset_ts - int(time.time())) + 1
+            _console.print(f"[yellow]GitHub rate limit low — sleeping {sleep_secs}s[/yellow]")
+            time.sleep(sleep_secs)
+
+        issues.extend(response.json())
+
+        if limit is not None and len(issues) >= limit:
+            return issues[:limit]
+
+        url = _parse_next_link(response.headers.get("Link", ""))
+        params = {}  # URL already contains pagination params after first page
+
+    return issues[:limit] if limit is not None else issues
