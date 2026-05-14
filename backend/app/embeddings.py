@@ -12,7 +12,7 @@ def get_embeddings() -> AzureOpenAIEmbeddings:
     s = get_settings()
     return AzureOpenAIEmbeddings(
         azure_endpoint=s.azure_openai_endpoint,
-        deployment=s.azure_openai_embedding_deployment,
+        azure_deployment=s.azure_openai_embedding_deployment,
         openai_api_version=s.azure_openai_api_version,
         openai_api_key=s.azure_openai_api_key,
     )

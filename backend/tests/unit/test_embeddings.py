@@ -6,15 +6,19 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_openai import AzureOpenAIEmbeddings
 
+from app import config as config_module
 from app import embeddings as embeddings_module
 from app.config import Settings
 
 
 @pytest.fixture(autouse=True)
-def clear_embeddings_cache() -> Generator[None, None, None]:
+def clear_caches() -> Generator[None, None, None]:
+    """Prevent lru_cache state from leaking between tests."""
     embeddings_module.get_embeddings.cache_clear()
+    config_module.get_settings.cache_clear()
     yield
     embeddings_module.get_embeddings.cache_clear()
+    config_module.get_settings.cache_clear()
 
 
 @pytest.fixture
@@ -43,7 +47,7 @@ def test_get_embeddings_passes_correct_params(mock_settings: Settings) -> None:
             get_embeddings()
     mock_cls.assert_called_once_with(
         azure_endpoint="https://test.openai.azure.com/",
-        deployment="text-embedding-3-small",
+        azure_deployment="text-embedding-3-small",
         openai_api_version="2024-02-01",
         openai_api_key="test-key",
     )

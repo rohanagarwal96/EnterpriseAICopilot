@@ -6,16 +6,19 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_openai import AzureChatOpenAI
 
+from app import config as config_module
 from app import llm as llm_module
 from app.config import Settings
 
 
 @pytest.fixture(autouse=True)
-def clear_llm_cache() -> Generator[None, None, None]:
-    """Prevent lru_cache from leaking state between tests."""
+def clear_caches() -> Generator[None, None, None]:
+    """Prevent lru_cache state from leaking between tests."""
     llm_module.get_llm.cache_clear()
+    config_module.get_settings.cache_clear()
     yield
     llm_module.get_llm.cache_clear()
+    config_module.get_settings.cache_clear()
 
 
 @pytest.fixture
