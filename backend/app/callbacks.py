@@ -1,6 +1,5 @@
 """LangChain callback handlers."""
 import logging
-from typing import Any
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
@@ -15,7 +14,7 @@ class TokenTrackingCallback(BaseCallbackHandler):
     Usage: llm.invoke(messages, config={"callbacks": [TokenTrackingCallback()]})
     """
 
-    def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
+    def on_llm_end(self, response: LLMResult, **kwargs: object) -> None:
         """Log prompt and completion token counts from the LLM response."""
         usage = (response.llm_output or {}).get("token_usage", {})
         logger.info(

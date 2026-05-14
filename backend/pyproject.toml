@@ -8,6 +8,11 @@ select = ["E", "F", "I", "N", "UP", "ANN"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["langchain.*", "langchain_openai.*", "langchain_core.*", "pydantic_settings.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

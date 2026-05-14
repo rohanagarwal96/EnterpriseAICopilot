@@ -1,6 +1,6 @@
 """Unit tests for backend/app/embeddings.py."""
 import os
-from typing import Generator
+from collections.abc import Generator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -43,15 +43,16 @@ def test_get_embeddings_passes_correct_params(mock_settings: Settings) -> None:
             get_embeddings()
     mock_cls.assert_called_once_with(
         azure_endpoint="https://test.openai.azure.com/",
-        azure_deployment="text-embedding-3-small",
+        deployment="text-embedding-3-small",
         openai_api_version="2024-02-01",
         openai_api_key="test-key",
     )
 
 
 def test_get_embeddings_returns_same_instance(mock_settings: Settings) -> None:
+    mock_instance = MagicMock(spec=AzureOpenAIEmbeddings)
     with patch("app.embeddings.get_settings", return_value=mock_settings):
-        with patch("app.embeddings.AzureOpenAIEmbeddings", return_value=MagicMock(spec=AzureOpenAIEmbeddings)):
+        with patch("app.embeddings.AzureOpenAIEmbeddings", return_value=mock_instance):
             from app.embeddings import get_embeddings
             e1 = get_embeddings()
             e2 = get_embeddings()
