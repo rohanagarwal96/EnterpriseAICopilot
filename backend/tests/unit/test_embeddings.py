@@ -47,7 +47,7 @@ def test_get_embeddings_passes_correct_params(mock_settings: Settings) -> None:
             get_embeddings()
     mock_cls.assert_called_once_with(
         azure_endpoint="https://test.openai.azure.com/",
-        azure_deployment="text-embedding-3-small",
+        deployment="text-embedding-3-small",
         openai_api_version="2024-02-01",
         openai_api_key="test-key",
     )
