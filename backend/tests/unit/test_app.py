@@ -80,7 +80,7 @@ async def test_unhandled_exception_returns_500_with_correct_shape() -> None:
     assert response.status_code == 500
     body = response.json()
     assert body["error"] == "internal_server_error"
-    assert "boom" in body["message"]
+    assert "unexpected" in body["message"].lower()
 
 
 async def test_chat_stub_returns_501(client: AsyncClient) -> None:

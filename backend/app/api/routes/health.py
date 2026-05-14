@@ -27,7 +27,7 @@ async def check_qdrant() -> str:
         s = get_settings()
         await asyncio.to_thread(lambda: QdrantClient(url=s.qdrant_url).get_collections())
         return "ok"
-    except Exception as exc:
+    except Exception as exc:  # Any connectivity failure should be surfaced as a string, not propagated
         return f"error: {exc}"
 
 
@@ -37,7 +37,7 @@ async def check_redis() -> str:
         s = get_settings()
         await asyncio.to_thread(lambda: redis_lib.Redis.from_url(s.redis_url).ping())
         return "ok"
-    except Exception as exc:
+    except Exception as exc:  # Any connectivity failure should be surfaced as a string, not propagated
         return f"error: {exc}"
 
 
@@ -47,7 +47,7 @@ async def check_postgres() -> str:
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         return "ok"
-    except Exception as exc:
+    except Exception as exc:  # Any connectivity failure should be surfaced as a string, not propagated
         return f"error: {exc}"
 
 

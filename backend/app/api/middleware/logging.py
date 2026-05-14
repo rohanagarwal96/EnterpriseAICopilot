@@ -6,16 +6,11 @@ import structlog
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
-from starlette.types import ASGIApp
-
 logger = structlog.get_logger()
 
 
 class LoggingMiddleware(BaseHTTPMiddleware):
     """Log method, path, status, and duration_ms for every HTTP request."""
-
-    def __init__(self, app: ASGIApp) -> None:
-        super().__init__(app)
 
     async def dispatch(
         self,
