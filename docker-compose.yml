@@ -69,13 +69,31 @@ services:
       timeout: 5s
       retries: 5
 
-  # backend:                          # Dockerfile added in SPEC-07
-  #   build: ./backend
-  #   ports:
-  #     - "8000:8000"
-  #   depends_on: [qdrant, redis, postgres]
-  #   env_file: .env
-  #   networks: [copilot-net]
+  backend:
+    build: ./backend
+    container_name: copilot-backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
+      QDRANT_URL: "http://qdrant:6333"
+      REDIS_URL: "redis://redis:6379/0"
+    networks:
+      - copilot-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   # frontend:                         # Dockerfile added in SPEC-22
   #   build: ./frontend
