@@ -76,7 +76,7 @@ def test_metadata_fields_present_on_indexed_points() -> None:
         collection_name=_TEST_COLLECTION, with_payload=True, limit=100
     )
 
-    required_fields = {"file_path", "language", "chunk_type", "content_hash", "source"}
+    required_fields = {"file_path", "language", "chunk_type", "content_hash", "source", "content"}
     for record in records:
         payload = record.payload or {}
         missing = required_fields - payload.keys()

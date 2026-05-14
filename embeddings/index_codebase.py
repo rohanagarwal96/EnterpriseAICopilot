@@ -188,6 +188,7 @@ def run_indexer(
                         id=_make_point_id(h),
                         vector=vector,
                         payload={
+                            "content": ch.text,
                             "file_path": relative,
                             "relative_path": relative,
                             "language": language,
