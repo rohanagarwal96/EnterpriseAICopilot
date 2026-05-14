@@ -17,3 +17,4 @@ sqlalchemy>=2.0
 asyncpg>=0.29
 redis>=5.0
 httpx>=0.24
+qdrant-client>=1.9.0
