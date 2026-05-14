@@ -74,14 +74,38 @@ def get_tools(user_token: str) -> list[BaseTool]:
         except ToolError as exc:
             return f"[codebase error] {exc}"
 
-    # ── Confluence tools (STUB — replaced in SPEC-11) ─────────────────
+    # ── Confluence tools ──────────────────────────────────────────────
     @tool
     async def search_confluence(query: str) -> str:
         """Search Confluence documentation for relevant pages."""
         try:
             return await confluence.invoke("search_confluence", {"query": query})
         except ToolError as exc:
-            return f"[STUB — implemented in SPEC-11] query: {query} error: {exc}"
+            return f"[confluence error] {exc}"
+
+    @tool
+    async def get_page(page_id: str) -> str:
+        """Retrieve a Confluence page by its ID."""
+        try:
+            return await confluence.invoke("get_page", {"page_id": page_id})
+        except ToolError as exc:
+            return f"[confluence error] {exc}"
+
+    @tool
+    async def get_page_by_title(title: str) -> str:
+        """Find and return a Confluence page by its title."""
+        try:
+            return await confluence.invoke("get_page_by_title", {"title": title})
+        except ToolError as exc:
+            return f"[confluence error] {exc}"
+
+    @tool
+    async def list_space_pages() -> str:
+        """List top-level pages in the Confluence SCRUM space."""
+        try:
+            return await confluence.invoke("list_space_pages", {})
+        except ToolError as exc:
+            return f"[confluence error] {exc}"
 
     # ── Jira tools (STUB — replaced in SPEC-12) ───────────────────────
     @tool
@@ -94,6 +118,6 @@ def get_tools(user_token: str) -> list[BaseTool]:
 
     return [
         search_codebase, get_file, list_directory, get_symbol,
-        search_confluence,
+        search_confluence, get_page, get_page_by_title, list_space_pages,
         search_jira,
     ]

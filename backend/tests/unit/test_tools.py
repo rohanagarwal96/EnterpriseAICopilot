@@ -45,7 +45,7 @@ async def test_search_codebase_tool_returns_error_string_on_mcp_failure() -> Non
 
 
 @pytest.mark.asyncio
-async def test_get_tools_returns_six_tools() -> None:
+async def test_get_tools_returns_nine_tools() -> None:
     from app.agent.tools import get_tools
 
     mock_settings = MagicMock()
@@ -57,10 +57,13 @@ async def test_get_tools_returns_six_tools() -> None:
         tools = get_tools("tok")
 
     tool_names = [t.name for t in tools]
-    assert len(tools) == 6
+    assert len(tools) == 9
     assert "search_codebase" in tool_names
     assert "get_file" in tool_names
     assert "list_directory" in tool_names
     assert "get_symbol" in tool_names
     assert "search_confluence" in tool_names
+    assert "get_page" in tool_names
+    assert "get_page_by_title" in tool_names
+    assert "list_space_pages" in tool_names
     assert "search_jira" in tool_names

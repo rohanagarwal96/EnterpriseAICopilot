@@ -118,12 +118,14 @@ services:
       qdrant:
         condition: service_healthy
 
-  # mcp-confluence:                   # Dockerfile added in SPEC-11
-  #   build: ./mcp-servers/confluence
-  #   ports:
-  #     - "8002:8002"
-  #   env_file: .env
-  #   networks: [copilot-net]
+  mcp-confluence:
+    build: ./mcp-servers/confluence
+    container_name: copilot-mcp-confluence
+    ports:
+      - "8002:8002"
+    env_file: .env
+    networks:
+      - copilot-net
 
   # mcp-jira:                         # Dockerfile added in SPEC-12
   #   build: ./mcp-servers/jira
