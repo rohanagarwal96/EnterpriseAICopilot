@@ -4,6 +4,7 @@ from collections.abc import AsyncGenerator
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
+from langchain_core.runnables import RunnableConfig
 
 from app.agent.core import build_agent
 from app.models.chat import ChatRequest
@@ -15,7 +16,7 @@ router = APIRouter(tags=["chat"])
 async def chat(request: ChatRequest) -> StreamingResponse:
     """Stream agent responses as Server-Sent Events (text/event-stream)."""
     agent = build_agent(request.session_id, request.user_token)
-    config = {"configurable": {"thread_id": request.session_id}}
+    config: RunnableConfig = {"configurable": {"thread_id": request.session_id}}
 
     async def stream_tokens() -> AsyncGenerator[str, None]:
         try:

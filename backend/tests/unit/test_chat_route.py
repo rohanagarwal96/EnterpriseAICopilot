@@ -14,17 +14,17 @@ async def client() -> AsyncGenerator[AsyncClient, None]:  # type: ignore[misc]
         yield c
 
 
-async def _mock_stream(*args, **kwargs) -> AsyncGenerator[dict, None]:
+async def _mock_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
     """Async generator that yields one token event then stops."""
     chunk = MagicMock()
     chunk.content = "hello"
     yield {"event": "on_chat_model_stream", "data": {"chunk": chunk}}
 
 
-async def _error_stream(*args, **kwargs) -> AsyncGenerator[dict, None]:
+async def _error_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
     """Async generator that raises immediately."""
     raise RuntimeError("agent crashed")
-    yield  # makes this function an async generator  # noqa: unreachable
+    yield  # makes this function an async generator
 
 
 async def test_chat_returns_event_stream_content_type(client: AsyncClient) -> None:

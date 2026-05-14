@@ -21,9 +21,9 @@ def _stub_missing_packages() -> None:
         redis_mod = types.ModuleType("langgraph.checkpoint.redis")
         aio_mod = types.ModuleType("langgraph.checkpoint.redis.aio")
 
-        _AsyncRedisSaver = MagicMock(name="AsyncRedisSaver")
-        _AsyncRedisSaver.from_conn_string = MagicMock(return_value=MagicMock())
-        aio_mod.AsyncRedisSaver = _AsyncRedisSaver  # type: ignore[attr-defined]
+        async_redis_saver_mock = MagicMock(name="AsyncRedisSaver")
+        async_redis_saver_mock.from_conn_string = MagicMock(return_value=MagicMock())
+        aio_mod.AsyncRedisSaver = async_redis_saver_mock  # type: ignore[attr-defined]
 
         sys.modules["langgraph.checkpoint.redis"] = redis_mod
         sys.modules["langgraph.checkpoint.redis.aio"] = aio_mod

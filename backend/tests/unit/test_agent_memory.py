@@ -1,12 +1,12 @@
 """Tests for agent memory module."""
-import importlib
+from collections.abc import Generator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 
 @pytest.fixture(autouse=True)
-def reset_memory_singleton():
+def reset_memory_singleton() -> Generator[None, None, None]:
     """Reset the module-level _saver singleton before each test."""
     import app.agent.memory as mem_module
     original = mem_module._saver

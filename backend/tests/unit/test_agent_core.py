@@ -4,9 +4,9 @@ from unittest.mock import MagicMock, patch
 
 def test_build_agent_returns_agent_from_create_react_agent() -> None:
     with (
-        patch("app.agent.core.get_llm") as mock_llm,
-        patch("app.agent.core.get_tools") as mock_tools,
-        patch("app.agent.core.get_memory") as mock_memory,
+        patch("app.agent.core.get_llm"),
+        patch("app.agent.core.get_tools"),
+        patch("app.agent.core.get_memory"),
         patch("app.agent.core.create_react_agent") as mock_create,
     ):
         mock_agent = MagicMock()

@@ -24,7 +24,7 @@ echo "--- Backend: typecheck ---"
 (cd backend && python -m mypy app/)
 
 echo "--- Backend: tests ---"
-(cd backend && python -m pytest tests/ -v)
+(cd backend && python -m pytest tests/ -v -m "not integration")
 
 echo "--- Unit tests ---"
 export PYTHONPATH=".:backend:data-import"

@@ -1,8 +1,8 @@
 """Tool registry for the LangChain agent. Stub implementations replaced in SPEC-10-12."""
-from langchain_core.tools import tool
+from langchain_core.tools import BaseTool, tool
 
 
-def get_tools(user_token: str) -> list:
+def get_tools(user_token: str) -> list[BaseTool]:
     """Return the list of tools available to the agent for the given user."""
 
     @tool
