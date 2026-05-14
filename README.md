@@ -29,7 +29,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-02 | Local Development Environment | spec/02-local-dev-env | ✅ Complete |
 | SPEC-03 | Azure OpenAI Integration | spec/03-azure-openai-integration | ✅ Complete |
 | SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ✅ Complete |
-| SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira-importer | ⏳ Not Started |
+| SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira | ✅ Complete |
 | SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence-importer | ⏳ Not Started |
 | SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ⏳ Not Started |
 | SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ⏳ Not Started |
@@ -146,3 +146,10 @@ bash scripts/pre-merge-check.sh
 - Qdrant collection 'codebase' populated with 5,591 points from paperless-ngx (~70k LOC)
 - Fixed AzureOpenAIEmbeddings parameter: deployment= (canonical field, mypy strict)
 - Tests: 21 chunking + 5 dedup unit tests + 3 e2e integration tests, all passing
+
+### SPEC-05 — GitHub Issues → Jira Importer (merged: 2026-05-13)
+- Added data-import/adf_converter.py: markdown_to_adf (paragraph-based ADF conversion)
+- Added data-import/github_to_jira.py: typer CLI, GitHub pagination with rate-limit guard, Jira Basic Auth, 0.2s throttle, exponential back-off on 429, crash-safe idempotency
+- Idempotency via data-import/imported_issues.json (gitignored); re-run creates 0 new tickets
+- Note: paperless-ngx has ~5 open GitHub issues currently; used state=all to import 20 for testing
+- Tests: 12 mapping/ADF + 7 pagination/rate-limit unit tests = 19 passing
