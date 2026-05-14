@@ -31,7 +31,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ✅ Complete |
 | SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira | ✅ Complete |
 | SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence | ✅ Complete |
-| SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ⏳ Not Started |
+| SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ✅ Complete |
 | SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ⏳ Not Started |
 | SPEC-09 | Vector Database Setup | spec/09-vector-database | ⏳ Not Started |
 | SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ⏳ Not Started |
@@ -160,3 +160,12 @@ bash scripts/pre-merge-check.sh
 - Added data-import/adrs/: 5 pre-written ADR files referencing real paperless-ngx architecture
 - Created 20 Confluence pages in SCRUM space: 3 parent sections + 12 docs + 5 ADRs
 - Tests: 3 converter + 3 hierarchy unit tests = 6 passing
+
+### SPEC-07 — FastAPI Application Scaffold (merged: 2026-05-14)
+- Added backend/app/main.py: create_app() factory with CORS, structlog middleware, global error handler
+- Added GET /health (always 200) and GET /ready (async Qdrant/Redis/Postgres checks, returns 200/503)
+- Added POST /api/chat, /api/docs/generate, /api/query stubs (501)
+- Added backend/app/db/session.py: SQLAlchemy 2.0 async engine + async_sessionmaker
+- Added backend/Dockerfile; docker-compose backend service with health check
+- All three dependency checks (qdrant, redis, postgres) return ok in /ready
+- Tests: 12 unit tests passing; curl /health → 200, POST /api/chat → 501
