@@ -102,12 +102,21 @@ services:
   #   depends_on: [backend]
   #   networks: [copilot-net]
 
-  # mcp-codebase:                     # Dockerfile added in SPEC-10
-  #   build: ./mcp-servers/codebase
-  #   ports:
-  #     - "8001:8001"
-  #   env_file: .env
-  #   networks: [copilot-net]
+  mcp-codebase:
+    build: ./mcp-servers/codebase
+    container_name: copilot-mcp-codebase
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data/paperless-ngx:/data/paperless-ngx:ro
+    env_file: .env
+    environment:
+      QDRANT_URL: "http://qdrant:6333"
+    networks:
+      - copilot-net
+    depends_on:
+      qdrant:
+        condition: service_healthy
 
   # mcp-confluence:                   # Dockerfile added in SPEC-11
   #   build: ./mcp-servers/confluence
