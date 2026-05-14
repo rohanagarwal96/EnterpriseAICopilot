@@ -50,7 +50,7 @@ Use REST API v1 (simpler for page creation than v2):
 {
   "type": "page",
   "title": "Page Title",
-  "space": { "key": "AICP" },
+  "space": { "key": "SCRUM" },
   "ancestors": [{ "id": "parent-page-id" }],
   "body": {
     "storage": {
@@ -71,7 +71,7 @@ Use `md2cf` library or a simple custom converter handling:
 
 ### Page Hierarchy
 ```
-AICP Space Root
+SCRUM Space Root
 ├── Paperless-ngx Documentation
 │   ├── Installation
 │   ├── Configuration
@@ -111,7 +111,7 @@ choices visible in the codebase — not invented fiction.
 
 ### Idempotency
 Before creating a page, search for an existing page with the same title in the space:
-`GET /wiki/rest/api/content?spaceKey=AICP&title=<url-encoded-title>`
+`GET /wiki/rest/api/content?spaceKey=SCRUM&title=<url-encoded-title>`
 If found, skip creation.
 
 ## Test Plan

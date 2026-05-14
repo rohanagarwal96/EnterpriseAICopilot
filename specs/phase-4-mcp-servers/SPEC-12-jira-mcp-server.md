@@ -12,8 +12,8 @@ GitHub issues.
 
 ## Scope
 - `mcp-servers/jira/` — standalone FastAPI service
-- Tool: `search_jira(query)` — full-text JQL search across the AICP project
-- Tool: `get_issue(issue_key)` — returns full issue details by key (e.g. `AICP-42`)
+- Tool: `search_jira(query)` — full-text JQL search across the SCRUM project
+- Tool: `get_issue(issue_key)` — returns full issue details by key (e.g. `SCRUM-42`)
 - Tool: `list_open_issues(label)` — lists open issues, optionally filtered by label
 - Tool: `get_recent_issues(days)` — issues created or updated in the last N days
 - JWT validation on all `/invoke` requests
@@ -39,7 +39,7 @@ GitHub issues.
 
 `search_jira(query)`:
 ```
-GET /rest/api/3/search?jql=project=AICP AND text~"{query}" ORDER BY updated DESC&maxResults=10
+GET /rest/api/3/search?jql=project=SCRUM AND text~"{query}" ORDER BY updated DESC&maxResults=10
 ```
 
 `get_issue(issue_key)`:
@@ -49,19 +49,19 @@ GET /rest/api/3/issue/{issue_key}?fields=summary,description,status,labels,creat
 
 `list_open_issues(label=None)`:
 ```
-GET /rest/api/3/search?jql=project=AICP AND status=Open{label_clause} ORDER BY created DESC&maxResults=25
+GET /rest/api/3/search?jql=project=SCRUM AND status=Open{label_clause} ORDER BY created DESC&maxResults=25
 ```
 Where `label_clause = f' AND labels="{label}"'` if label provided.
 
 `get_recent_issues(days=7)`:
 ```
-GET /rest/api/3/search?jql=project=AICP AND updated >= -{days}d ORDER BY updated DESC&maxResults=20
+GET /rest/api/3/search?jql=project=SCRUM AND updated >= -{days}d ORDER BY updated DESC&maxResults=20
 ```
 
 ### Result Format
 `search_jira` and `list_open_issues` return:
 ```
-[AICP-42] Fix OCR language detection for non-Latin scripts
+[SCRUM-42] Fix OCR language detection for non-Latin scripts
 Status: Open | Labels: backend, bug
 Created: 2024-03-15
 Description: When documents contain primarily...

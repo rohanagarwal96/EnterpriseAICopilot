@@ -39,8 +39,8 @@ class Settings(BaseSettings):
     atlassian_domain: str = ""
     atlassian_email: str = ""
     atlassian_api_token: str = ""
-    jira_project_key: str = "AICP"
-    confluence_space_key: str = "AICP"
+    jira_project_key: str = "SCRUM"
+    confluence_space_key: str = "SCRUM"
 
     # Infrastructure
     qdrant_url: str = "http://localhost:6333"

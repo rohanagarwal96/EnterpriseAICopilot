@@ -12,17 +12,17 @@ paperless-ngx documentation.
 
 ## Scope
 - `mcp-servers/confluence/` — standalone FastAPI service
-- Tool: `search_confluence(query)` — full-text search across the AICP space
+- Tool: `search_confluence(query)` — full-text search across the SCRUM space
 - Tool: `get_page(page_id)` — returns full page content by ID
 - Tool: `get_page_by_title(title)` — finds and returns a page by exact or fuzzy title
-- Tool: `list_space_pages()` — returns top-level page list for the AICP space
+- Tool: `list_space_pages()` — returns top-level page list for the SCRUM space
 - JWT validation on all `/invoke` requests
 - Atlassian API token forwarded from JWT payload (or pulled from env — see design note)
 - Dockerfile and docker-compose entry
 
 ## Out of Scope
 - Creating or updating Confluence pages
-- Confluence spaces beyond AICP
+- Confluence spaces beyond SCRUM
 - Codebase or Jira tools
 
 ## Acceptance Criteria
@@ -49,7 +49,7 @@ delegated auth straightforward later.
 
 `search_confluence`:
 ```
-GET /wiki/rest/api/content/search?cql=space=AICP AND text~"{query}"&limit=10
+GET /wiki/rest/api/content/search?cql=space=SCRUM AND text~"{query}"&limit=10
 ```
 Returns: list of `{id, title, url, excerpt}`
 
@@ -61,12 +61,12 @@ Strip HTML from `body.storage.value` using `BeautifulSoup`. Return plain text.
 
 `get_page_by_title`:
 ```
-GET /wiki/rest/api/content?spaceKey=AICP&title={title}&expand=body.storage
+GET /wiki/rest/api/content?spaceKey=SCRUM&title={title}&expand=body.storage
 ```
 
 `list_space_pages`:
 ```
-GET /wiki/rest/api/space/AICP/content/page?depth=root&limit=50
+GET /wiki/rest/api/space/SCRUM/content/page?depth=root&limit=50
 ```
 
 ### Result Format

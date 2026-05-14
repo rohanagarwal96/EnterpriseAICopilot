@@ -176,22 +176,22 @@ _SAMPLE_ISSUE = {
 
 
 def test_build_payload_summary_equals_title() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     assert payload["fields"]["summary"] == "Fix unicode import failure"
 
 
 def test_build_payload_issuetype_is_task() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     assert payload["fields"]["issuetype"] == {"name": "Task"}
 
 
 def test_build_payload_labels_copied() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     assert payload["fields"]["labels"] == ["bug", "help wanted"]
 
 
 def test_build_payload_description_contains_footer() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     content = payload["fields"]["description"]["content"]
     texts = [p["content"][0]["text"] for p in content]
     assert any("GitHub #1234" in t for t in texts)
@@ -199,7 +199,7 @@ def test_build_payload_description_contains_footer() -> None:
 
 
 def test_build_payload_description_includes_body() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     content = payload["fields"]["description"]["content"]
     texts = [p["content"][0]["text"] for p in content]
     assert any("When files contain emoji" in t for t in texts)
@@ -514,7 +514,7 @@ def _jira_session(email: str, token: str) -> requests.Session:
 
 
 def create_jira_issue(session: requests.Session, domain: str, payload: dict) -> str:
-    """POST a new Jira issue. Returns the created issue key (e.g. AICP-42).
+    """POST a new Jira issue. Returns the created issue key (e.g. SCRUM-42).
 
     Retries up to 3 times on HTTP 429 with exponential back-off.
     Raises on non-retryable errors.
@@ -550,7 +550,7 @@ def main(
     atlassian_domain = os.environ["ATLASSIAN_DOMAIN"]
     atlassian_email = os.environ["ATLASSIAN_EMAIL"]
     atlassian_token = os.environ["ATLASSIAN_API_TOKEN"]
-    jira_project_key = os.environ.get("JIRA_PROJECT_KEY", "AICP")
+    jira_project_key = os.environ.get("JIRA_PROJECT_KEY", "SCRUM")
 
     _console.print(f"[bold]Fetching issues from {paperless_repo}...[/bold]")
     issues = fetch_issues(token=github_token, repo=paperless_repo, limit=limit)
@@ -649,7 +649,7 @@ Expected: prints 5 issue titles. `data-import/imported_issues.json` does NOT exi
 .venv/Scripts/python data-import/github_to_jira.py --limit 20
 ```
 
-Expected: prints `✓ AICP-N — #NNNN <title>` for 20 issues. `data-import/imported_issues.json` now contains 20 IDs.
+Expected: prints `✓ SCRUM-N — #NNNN <title>` for 20 issues. `data-import/imported_issues.json` now contains 20 IDs.
 
 - [ ] **Step 3: Verify imported_issues.json was written**
 
@@ -669,7 +669,7 @@ Expected: `0 new, 20 already imported` then `Done: 0 created, 0 skipped, 0 error
 
 - [ ] **Step 5: Verify Jira ticket content (AC #4)**
 
-Log into your Jira board (https://{ATLASSIAN_DOMAIN}/jira/software/projects/AICP/boards) and check one of the created tickets. It should have:
+Log into your Jira board (https://{ATLASSIAN_DOMAIN}/jira/software/projects/SCRUM/boards) and check one of the created tickets. It should have:
 - Summary matching the GitHub issue title
 - Description with the original body text
 - Footer paragraph: `GitHub #NNNN — https://github.com/...`
@@ -743,7 +743,7 @@ Find the `## Changelog` section. Append at the end:
 - Added data-import/adf_converter.py: markdown_to_adf (paragraph-based ADF conversion)
 - Added data-import/github_to_jira.py: typer CLI, GitHub pagination, Jira Basic Auth, 0.2s throttle, exponential back-off on 429
 - Idempotency via data-import/imported_issues.json (gitignored)
-- Imported 20 paperless-ngx GitHub issues into Jira project AICP
+- Imported 20 paperless-ngx GitHub issues into Jira project SCRUM
 - Tests: 12 mapping/ADF + 6 pagination unit tests, all passing
 ```
 

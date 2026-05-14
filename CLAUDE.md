@@ -318,8 +318,8 @@ JWT_TEST_USER_SCOPES=codebase:read,confluence:read,jira:read
 ATLASSIAN_DOMAIN=<yoursite>.atlassian.net
 ATLASSIAN_EMAIL=<your-email>
 ATLASSIAN_API_TOKEN=<your-token>
-JIRA_PROJECT_KEY=AICP
-CONFLUENCE_SPACE_KEY=AICP
+JIRA_PROJECT_KEY=SCRUM
+CONFLUENCE_SPACE_KEY=SCRUM
 
 # GitHub (for data import)
 GITHUB_TOKEN=<your-pat>

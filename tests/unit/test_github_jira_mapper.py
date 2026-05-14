@@ -53,22 +53,22 @@ _SAMPLE_ISSUE = {
 
 
 def test_build_payload_summary_equals_title() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     assert payload["fields"]["summary"] == "Fix unicode import failure"
 
 
 def test_build_payload_issuetype_is_task() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     assert payload["fields"]["issuetype"] == {"name": "Task"}
 
 
 def test_build_payload_labels_copied() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     assert payload["fields"]["labels"] == ["bug", "help wanted"]
 
 
 def test_build_payload_description_contains_footer() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     content = payload["fields"]["description"]["content"]
     texts = [p["content"][0]["text"] for p in content]
     assert any("GitHub #1234" in t for t in texts)
@@ -76,7 +76,7 @@ def test_build_payload_description_contains_footer() -> None:
 
 
 def test_build_payload_description_includes_body() -> None:
-    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="AICP")
+    payload = build_jira_payload(_SAMPLE_ISSUE, project_key="SCRUM")
     content = payload["fields"]["description"]["content"]
     texts = [p["content"][0]["text"] for p in content]
     assert any("When files contain emoji" in t for t in texts)

@@ -142,7 +142,7 @@ def _jira_session(email: str, token: str) -> requests.Session:
 
 
 def create_jira_issue(session: requests.Session, domain: str, payload: dict) -> str:
-    """POST a new Jira issue and return the created issue key (e.g. AICP-42).
+    """POST a new Jira issue and return the created issue key (e.g. SCRUM-42).
 
     Retries up to 3 times on HTTP 429 with exponential back-off.
     Raises on non-retryable errors.
@@ -184,7 +184,7 @@ def main(
     atlassian_domain = os.environ["ATLASSIAN_DOMAIN"]
     atlassian_email = os.environ["ATLASSIAN_EMAIL"]
     atlassian_token = os.environ["ATLASSIAN_API_TOKEN"]
-    jira_project_key = os.environ.get("JIRA_PROJECT_KEY", "AICP")
+    jira_project_key = os.environ.get("JIRA_PROJECT_KEY", "SCRUM")
 
     _console.print(f"[bold]Fetching issues from {paperless_repo}...[/bold]")
     issues = fetch_issues(token=github_token, repo=paperless_repo, limit=limit)
