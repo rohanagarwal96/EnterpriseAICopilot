@@ -1,36 +1,67 @@
 """Permission-scoped Qdrant RAG retriever with Redis caching."""
-from qdrant_client.models import FieldCondition, Filter, MatchAny
-
 from app.config import get_settings
 from app.embeddings import get_embeddings
 from app.rag.cache import cache_get, cache_set, hash_query
 from app.rag.models import RetrievedChunk
 from app.rag.qdrant_client import get_qdrant
 
+SCOPE_COLLECTION_MAP: dict[str, str] = {
+    "codebase:read": "codebase",
+    "confluence:read": "confluence",
+    "jira:read": "jira",
+}
+
 
 async def retrieve(
     query: str,
     scopes: list[str],
-    collection: str = "codebase",
     top_k: int = 8,
 ) -> list[RetrievedChunk]:
-    """Embed query, filter by scope, return top_k relevant chunks (cached).
+    """Return top_k chunks across all collections the user's scopes permit.
 
-    Results are ordered by relevance score descending (Qdrant's default).
-    Cache is keyed by collection + hash(query, sorted_scopes).
+    Collection selection is the scope enforcement boundary — no Qdrant metadata
+    filter is applied within a collection. Empty or unknown scopes return [].
 
     Args:
-        query: The natural language query to embed and search for.
-        scopes: List of permission scopes the user holds (e.g. ``["codebase:read"]``).
-            Only chunks whose ``scope`` metadata matches one of these values are returned.
-        collection: Qdrant collection name to search in. Defaults to ``"codebase"``.
-        top_k: Maximum number of chunks to return. Defaults to 8.
+        query: Natural language search query.
+        scopes: User's permission scopes from their JWT (e.g. ["codebase:read"]).
+        top_k: Maximum chunks to return after merging and re-ranking.
 
     Returns:
-        A list of :class:`RetrievedChunk` objects ordered by relevance score descending.
+        Chunks sorted by relevance score descending, at most top_k items.
+    """
+    allowed_collections = [
+        SCOPE_COLLECTION_MAP[s] for s in scopes if s in SCOPE_COLLECTION_MAP
+    ]
+    if not allowed_collections:
+        return []
+
+    per_collection_k = max(top_k // len(allowed_collections), 2)
+    all_chunks: list[RetrievedChunk] = []
+    for collection in allowed_collections:
+        chunks = await _retrieve_from_collection(
+            query=query,
+            collection=collection,
+            top_k=per_collection_k,
+        )
+        all_chunks.extend(chunks)
+
+    return sorted(all_chunks, key=lambda c: c.score, reverse=True)[:top_k]
+
+
+async def _retrieve_from_collection(
+    query: str,
+    collection: str,
+    top_k: int,
+) -> list[RetrievedChunk]:
+    """Query a single Qdrant collection and return up to top_k chunks (cached).
+
+    No scope metadata filter is applied — callers are responsible for passing
+    only collections the user is permitted to access.
     """
     settings = get_settings()
-    cache_key = f"rag:{collection}:{hash_query(query, scopes)}"
+    # Scope is encoded in the collection name; cache key is collection + query only.
+    cache_key = f"rag:{collection}:{hash_query(query, [])}"
 
     if settings.enable_query_cache:
         cached = await cache_get(cache_key)
@@ -39,14 +70,9 @@ async def retrieve(
 
     query_vector = await get_embeddings().aembed_query(query)
 
-    scope_filter = Filter(
-        must=[FieldCondition(key="scope", match=MatchAny(any=scopes))]
-    )
-
     response = await get_qdrant().query_points(
         collection_name=collection,
         query=query_vector,
-        query_filter=scope_filter,
         limit=top_k,
         with_payload=True,
     )
@@ -70,10 +96,6 @@ async def retrieve(
         )
 
     if settings.enable_query_cache:
-        await cache_set(
-            cache_key,
-            [c.model_dump() for c in chunks],
-            settings.embedding_cache_ttl_seconds,
-        )
+        await cache_set(cache_key, [c.model_dump() for c in chunks], settings.embedding_cache_ttl_seconds)
 
     return chunks

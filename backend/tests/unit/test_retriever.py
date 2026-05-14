@@ -80,31 +80,6 @@ async def test_retrieve_passes_top_k_as_limit_to_qdrant() -> None:
 
 
 @pytest.mark.asyncio
-async def test_retrieve_scope_filter_uses_match_any_with_provided_scopes() -> None:
-    from qdrant_client.models import MatchAny
-    mock_qdrant = AsyncMock()
-    mock_qdrant.query_points.return_value = _make_qdrant_response([])
-    mock_embeddings = AsyncMock()
-    mock_embeddings.aembed_query.return_value = [0.0] * 1536
-    mock_settings = MagicMock()
-    mock_settings.enable_query_cache = False
-
-    with (
-        patch("app.rag.retriever.get_qdrant", return_value=mock_qdrant),
-        patch("app.rag.retriever.get_embeddings", return_value=mock_embeddings),
-        patch("app.rag.retriever.get_settings", return_value=mock_settings),
-    ):
-        from app.rag.retriever import retrieve
-        await retrieve("q", scopes=["codebase:read", "confluence:read"])
-
-    call_kwargs = mock_qdrant.query_points.call_args.kwargs
-    scope_filter = call_kwargs["query_filter"]
-    condition = scope_filter.must[0]
-    assert isinstance(condition.match, MatchAny)
-    assert set(condition.match.any) == {"codebase:read", "confluence:read"}
-
-
-@pytest.mark.asyncio
 async def test_retrieve_cache_hit_skips_embedding_call() -> None:
     cached_data = [
         {
