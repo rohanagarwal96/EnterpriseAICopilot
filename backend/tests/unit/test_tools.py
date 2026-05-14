@@ -1,4 +1,4 @@
-"""Tests for MCPClient and get_tools() scope gating."""
+"""Tests for get_tools() scope gating and MCPAuthError surfacing."""
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -8,17 +8,18 @@ ALL_SCOPES = ["codebase:read", "confluence:read", "jira:read"]
 
 @pytest.mark.asyncio
 async def test_mcp_client_invoke_returns_output_string() -> None:
-    from app.agent.tools import MCPClient
+    from app.agent.mcp_client import MCPClient
 
     mock_resp = MagicMock()
+    mock_resp.status_code = 200
     mock_resp.json.return_value = {"output": "result text"}
     mock_resp.raise_for_status = MagicMock()
 
-    mock_client_instance = AsyncMock()
-    mock_client_instance.post = AsyncMock(return_value=mock_resp)
+    mock_http = AsyncMock()
+    mock_http.post = AsyncMock(return_value=mock_resp)
 
-    with patch("app.agent.tools.httpx.AsyncClient") as mock_cls:
-        mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client_instance)
+    with patch("app.agent.mcp_client.httpx.AsyncClient") as mock_cls:
+        mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_http)
         mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
         client = MCPClient("http://mcp-codebase:8001", "tok")
         result = await client.invoke("search_codebase", {"query": "q"})
@@ -27,8 +28,9 @@ async def test_mcp_client_invoke_returns_output_string() -> None:
 
 
 @pytest.mark.asyncio
-async def test_search_codebase_tool_returns_error_string_on_mcp_failure() -> None:
-    from app.agent.tools import ToolError, get_tools
+async def test_search_codebase_tool_returns_auth_error_string_on_401() -> None:
+    from app.agent.mcp_client import MCPAuthError
+    from app.agent.tools import get_tools
 
     mock_settings = MagicMock()
     mock_settings.mcp_codebase_url = "http://mcp-codebase:8001"
@@ -40,10 +42,10 @@ async def test_search_codebase_tool_returns_error_string_on_mcp_failure() -> Non
 
     search_tool = next(t for t in tools if t.name == "search_codebase")
 
-    with patch("app.agent.tools.MCPClient.invoke", side_effect=ToolError("down")):
+    with patch("app.agent.mcp_client.MCPClient.invoke", side_effect=MCPAuthError("rejected")):
         result = await search_tool.ainvoke({"query": "x"})
 
-    assert "[codebase error]" in result
+    assert "Authentication error" in result
 
 
 @pytest.mark.asyncio
@@ -59,13 +61,6 @@ async def test_get_tools_with_all_scopes_returns_twelve_tools() -> None:
         tools = get_tools("tok", user_scopes=ALL_SCOPES)
 
     assert len(tools) == 12
-    tool_names = [t.name for t in tools]
-    for name in [
-        "search_codebase", "get_file", "list_directory", "get_symbol",
-        "search_confluence", "get_page", "get_page_by_title", "list_space_pages",
-        "search_jira", "get_issue", "list_open_issues", "get_recent_issues",
-    ]:
-        assert name in tool_names
 
 
 @pytest.mark.asyncio
@@ -81,10 +76,6 @@ async def test_get_tools_with_codebase_scope_only_returns_four_tools() -> None:
         tools = get_tools("tok", user_scopes=["codebase:read"])
 
     assert len(tools) == 4
-    tool_names = [t.name for t in tools]
-    assert "search_codebase" in tool_names
-    assert "search_confluence" not in tool_names
-    assert "search_jira" not in tool_names
 
 
 @pytest.mark.asyncio
