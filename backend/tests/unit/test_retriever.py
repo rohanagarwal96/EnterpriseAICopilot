@@ -25,10 +25,19 @@ def _make_qdrant_hit(
     return hit
 
 
+def _make_qdrant_response(hits: list) -> MagicMock:
+    """Build a mock QueryResponse with .points list."""
+    response = MagicMock()
+    response.points = hits
+    return response
+
+
 @pytest.mark.asyncio
 async def test_retrieve_returns_list_of_retrieved_chunks() -> None:
     mock_qdrant = AsyncMock()
-    mock_qdrant.search.return_value = [_make_qdrant_hit("def foo(): pass", 0.95)]
+    mock_qdrant.query_points.return_value = _make_qdrant_response(
+        [_make_qdrant_hit("def foo(): pass", 0.95)]
+    )
     mock_embeddings = AsyncMock()
     mock_embeddings.aembed_query.return_value = [0.1] * 1536
     mock_settings = MagicMock()
@@ -51,7 +60,7 @@ async def test_retrieve_returns_list_of_retrieved_chunks() -> None:
 @pytest.mark.asyncio
 async def test_retrieve_passes_top_k_as_limit_to_qdrant() -> None:
     mock_qdrant = AsyncMock()
-    mock_qdrant.search.return_value = []
+    mock_qdrant.query_points.return_value = _make_qdrant_response([])
     mock_embeddings = AsyncMock()
     mock_embeddings.aembed_query.return_value = [0.0] * 1536
     mock_settings = MagicMock()
@@ -65,7 +74,7 @@ async def test_retrieve_passes_top_k_as_limit_to_qdrant() -> None:
         from app.rag.retriever import retrieve
         await retrieve("q", scopes=["codebase:read"], top_k=3)
 
-    call_kwargs = mock_qdrant.search.call_args.kwargs
+    call_kwargs = mock_qdrant.query_points.call_args.kwargs
     assert call_kwargs["limit"] == 3
 
 
@@ -73,7 +82,7 @@ async def test_retrieve_passes_top_k_as_limit_to_qdrant() -> None:
 async def test_retrieve_scope_filter_uses_match_any_with_provided_scopes() -> None:
     from qdrant_client.models import MatchAny
     mock_qdrant = AsyncMock()
-    mock_qdrant.search.return_value = []
+    mock_qdrant.query_points.return_value = _make_qdrant_response([])
     mock_embeddings = AsyncMock()
     mock_embeddings.aembed_query.return_value = [0.0] * 1536
     mock_settings = MagicMock()
@@ -87,7 +96,7 @@ async def test_retrieve_scope_filter_uses_match_any_with_provided_scopes() -> No
         from app.rag.retriever import retrieve
         await retrieve("q", scopes=["codebase:read", "confluence:read"])
 
-    call_kwargs = mock_qdrant.search.call_args.kwargs
+    call_kwargs = mock_qdrant.query_points.call_args.kwargs
     scope_filter = call_kwargs["query_filter"]
     condition = scope_filter.must[0]
     assert isinstance(condition.match, MatchAny)
@@ -129,7 +138,9 @@ async def test_retrieve_cache_hit_skips_embedding_call() -> None:
 @pytest.mark.asyncio
 async def test_retrieve_cache_miss_calls_cache_set_with_correct_ttl() -> None:
     mock_qdrant = AsyncMock()
-    mock_qdrant.search.return_value = [_make_qdrant_hit("result", 0.9)]
+    mock_qdrant.query_points.return_value = _make_qdrant_response(
+        [_make_qdrant_hit("result", 0.9)]
+    )
     mock_embeddings = AsyncMock()
     mock_embeddings.aembed_query.return_value = [0.0] * 1536
     mock_settings = MagicMock()
@@ -154,7 +165,7 @@ async def test_retrieve_cache_miss_calls_cache_set_with_correct_ttl() -> None:
 @pytest.mark.asyncio
 async def test_retrieve_cache_disabled_skips_both_cache_get_and_cache_set() -> None:
     mock_qdrant = AsyncMock()
-    mock_qdrant.search.return_value = []
+    mock_qdrant.query_points.return_value = _make_qdrant_response([])
     mock_embeddings = AsyncMock()
     mock_embeddings.aembed_query.return_value = [0.0] * 1536
     mock_settings = MagicMock()

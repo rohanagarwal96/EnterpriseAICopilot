@@ -43,28 +43,31 @@ async def retrieve(
         must=[FieldCondition(key="scope", match=MatchAny(any=scopes))]
     )
 
-    results = await get_qdrant().search(  # type: ignore[attr-defined]
+    response = await get_qdrant().query_points(
         collection_name=collection,
-        query_vector=query_vector,
+        query=query_vector,
         query_filter=scope_filter,
         limit=top_k,
         with_payload=True,
     )
 
-    chunks = [
-        RetrievedChunk(
-            content=r.payload["content"],
-            file_path=r.payload["file_path"],
-            chunk_type=r.payload["chunk_type"],
-            chunk_name=r.payload.get("chunk_name", ""),
-            score=r.score,
-            source=r.payload["source"],
-            scope=r.payload["scope"],
-            line_start=r.payload.get("line_start"),
-            line_end=r.payload.get("line_end"),
+    chunks: list[RetrievedChunk] = []
+    for r in response.points:
+        if r.payload is None:
+            continue
+        chunks.append(
+            RetrievedChunk(
+                content=r.payload["content"],
+                file_path=r.payload["file_path"],
+                chunk_type=r.payload["chunk_type"],
+                chunk_name=r.payload.get("chunk_name", ""),
+                score=r.score,
+                source=r.payload["source"],
+                scope=r.payload["scope"],
+                line_start=r.payload.get("line_start"),
+                line_end=r.payload.get("line_end"),
+            )
         )
-        for r in results
-    ]
 
     if settings.enable_query_cache:
         await cache_set(

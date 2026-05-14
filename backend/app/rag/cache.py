@@ -6,16 +6,14 @@ from redis.asyncio import Redis
 
 from app.config import get_settings
 
-_redis: Redis | None = None  # type: ignore[type-arg]
+_redis: Redis | None = None
 
 
-def get_cache_redis() -> Redis:  # type: ignore[type-arg]
+def get_cache_redis() -> Redis:
     """Return the module-level Redis singleton, creating it on first call."""
     global _redis  # noqa: PLW0603 — intentional module-level singleton
     if _redis is None:
-        _redis = Redis.from_url(  # type: ignore[assignment]
-            get_settings().redis_url, decode_responses=True
-        )
+        _redis = Redis.from_url(get_settings().redis_url, decode_responses=True)
     return _redis
 
 
