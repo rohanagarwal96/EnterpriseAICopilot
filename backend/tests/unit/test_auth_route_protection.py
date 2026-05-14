@@ -1,5 +1,5 @@
 """Tests confirming which routes require auth and which are public."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -16,18 +16,18 @@ def _make_valid_token() -> str:
     payload = {
         "sub": "test-user",
         "scopes": ["codebase:read"],
-        "exp": int((datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()),
+        "exp": int((datetime.now(UTC) + timedelta(hours=1)).timestamp()),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
 @pytest.fixture()
-def mock_auth_settings():
+def mock_auth_settings() -> MagicMock:
     s = MagicMock()
     s.jwt_secret = JWT_SECRET
     s.jwt_algorithm = JWT_ALGORITHM
     with patch("app.api.middleware.auth.get_settings", return_value=s):
-        yield
+        yield  # type: ignore[misc]
 
 
 @pytest.mark.asyncio

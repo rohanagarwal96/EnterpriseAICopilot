@@ -1,5 +1,5 @@
 """Tests for the get_current_user JWT authentication dependency."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -17,26 +17,27 @@ def _make_token(
     payload: dict = {"sub": sub}
     if scopes is not None:
         payload["scopes"] = scopes
-    exp = datetime.now(timezone.utc) + (timedelta(seconds=-1) if expired else timedelta(hours=1))
+    exp = datetime.now(UTC) + (timedelta(seconds=-1) if expired else timedelta(hours=1))
     payload["exp"] = int(exp.timestamp())
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
 @pytest.fixture()
-def mock_settings():
+def mock_settings() -> MagicMock:
     s = MagicMock()
     s.jwt_secret = JWT_SECRET
     s.jwt_algorithm = JWT_ALGORITHM
     with patch("app.api.middleware.auth.get_settings", return_value=s):
-        yield
+        yield  # type: ignore[misc]
 
 
 @pytest.mark.asyncio
 async def test_missing_authorization_header_returns_missing_token_error(
     mock_settings: None,
 ) -> None:
-    from app.api.middleware.auth import get_current_user
     from fastapi import HTTPException
+
+    from app.api.middleware.auth import get_current_user
 
     with pytest.raises(HTTPException) as exc_info:
         await get_current_user(authorization=None)
@@ -46,8 +47,9 @@ async def test_missing_authorization_header_returns_missing_token_error(
 
 @pytest.mark.asyncio
 async def test_non_bearer_token_returns_invalid_token_error(mock_settings: None) -> None:
-    from app.api.middleware.auth import get_current_user
     from fastapi import HTTPException
+
+    from app.api.middleware.auth import get_current_user
 
     with pytest.raises(HTTPException) as exc_info:
         await get_current_user(authorization="Basic dXNlcjpwYXNz")
@@ -57,8 +59,9 @@ async def test_non_bearer_token_returns_invalid_token_error(mock_settings: None)
 
 @pytest.mark.asyncio
 async def test_expired_token_returns_expired_token_error(mock_settings: None) -> None:
-    from app.api.middleware.auth import get_current_user
     from fastapi import HTTPException
+
+    from app.api.middleware.auth import get_current_user
 
     token = _make_token(expired=True)
     with pytest.raises(HTTPException) as exc_info:
@@ -69,8 +72,9 @@ async def test_expired_token_returns_expired_token_error(mock_settings: None) ->
 
 @pytest.mark.asyncio
 async def test_malformed_jwt_returns_invalid_token_error(mock_settings: None) -> None:
-    from app.api.middleware.auth import get_current_user
     from fastapi import HTTPException
+
+    from app.api.middleware.auth import get_current_user
 
     with pytest.raises(HTTPException) as exc_info:
         await get_current_user(authorization="Bearer not.a.jwt")
