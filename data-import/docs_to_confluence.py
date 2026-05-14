@@ -235,8 +235,11 @@ def main(
         md_files = sorted(docs_dir.glob("*.md"))
         pages = build_page_list(md_files)
         for md_file, (title, sec) in zip(md_files, pages):
-            body = md_convert(md_file.read_text(encoding="utf-8", errors="ignore"))
             pid = parent_id if sec == DOCS_SECTION else dev_parent_id
+            if pid is None and not dry_run:
+                _console.print(f"  [dim]skip[/dim] {title!r} — parent page unavailable")
+                continue
+            body = md_convert(md_file.read_text(encoding="utf-8", errors="ignore"))
             _get_or_create_page(
                 session, domain, space_key, title, body, pid, known_titles, dry_run
             )
@@ -249,6 +252,9 @@ def main(
             None, known_titles, dry_run,
         )
         for adr_file in sorted(adrs_dir.glob("*.md")):
+            if adr_parent_id is None and not dry_run:
+                _console.print(f"  [dim]skip[/dim] ADR pages — parent page unavailable")
+                break
             content = adr_file.read_text(encoding="utf-8")
             title = adr_title(content)
             body = md_convert(content)
