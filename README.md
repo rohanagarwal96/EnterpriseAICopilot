@@ -35,7 +35,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ✅ Complete |
 | SPEC-09 | Vector Database Setup | spec/09-vector-database | ✅ Complete |
 | SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ✅ Complete |
-| SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ⏳ Not Started |
+| SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ✅ Complete |
 | SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ⏳ Not Started |
 | SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ⏳ Not Started |
 | SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ⏳ Not Started |
@@ -192,3 +192,10 @@ bash scripts/pre-merge-check.sh
 - JWT auth on /invoke; path-traversal guard uses Path.is_relative_to()
 - Backend agent updated: MCPClient helper + 4 real codebase tools (+ 2 stubs for SPEC-11/12)
 - Tests: 16 MCP server tests + 3 backend tool tests, all passing
+
+### SPEC-11 — Confluence MCP Server (merged: 2026-05-14)
+- Built mcp-confluence FastAPI service on port 8002
+- Tools: search_confluence (CQL), get_page, get_page_by_title, list_space_pages
+- HTML stripped with BeautifulSoup; env-based Atlassian Basic Auth
+- Integration tests marked @pytest.mark.integration (skip without real credentials)
+- Backend agent now has 9 tools (4 codebase + 4 confluence + 1 jira stub)
