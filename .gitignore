@@ -45,3 +45,4 @@ desktop.ini
 # Data
 data/
 data-import/imported_issues.json
+data-import/imported_pages.json
