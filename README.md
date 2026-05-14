@@ -34,7 +34,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ✅ Complete |
 | SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ✅ Complete |
 | SPEC-09 | Vector Database Setup | spec/09-vector-database | ✅ Complete |
-| SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ⏳ Not Started |
+| SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ✅ Complete |
 | SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ⏳ Not Started |
 | SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ⏳ Not Started |
 | SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ⏳ Not Started |
@@ -185,3 +185,10 @@ bash scripts/pre-merge-check.sh
 - retrieve() uses query_points() (qdrant-client 1.18+ API), MatchAny scope filter, Redis cache keyed by hash(query+sorted_scopes)
 - Integration conftest resets Redis singleton between tests to handle Windows event loop lifecycle
 - Tests: 20 unit tests (6 retriever + 8 cache + 4 qdrant_client + 2 models) + 3 integration tests passing against live Qdrant; 56 backend unit total
+
+### SPEC-10 — Codebase MCP Server (merged: 2026-05-14)
+- Built mcp-codebase FastAPI service on port 8001
+- Tools: search_codebase (Qdrant semantic), get_file, list_directory, get_symbol
+- JWT auth on /invoke; path-traversal guard uses Path.is_relative_to()
+- Backend agent updated: MCPClient helper + 4 real codebase tools (+ 2 stubs for SPEC-11/12)
+- Tests: 16 MCP server tests + 3 backend tool tests, all passing
