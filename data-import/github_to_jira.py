@@ -23,6 +23,7 @@ from adf_converter import markdown_to_adf
 _STATE_FILE = Path(__file__).parent / "imported_issues.json"
 _console = Console(highlight=False)
 _stderr = Console(stderr=True, highlight=False)
+_HTTP_TIMEOUT = (5, 30)  # (connect_timeout_secs, read_timeout_secs)
 app = typer.Typer(add_completion=False)
 
 
@@ -91,7 +92,7 @@ def _parse_next_link(link_header: str) -> str | None:
     return None
 
 
-def fetch_issues(token: str, repo: str, limit: int | None = None, state: str = "all") -> list[dict]:
+def fetch_issues(token: str, repo: str, limit: int | None = None, state: str = "open") -> list[dict]:
     """Fetch issues from a GitHub repo (open and closed by default), respecting rate limits."""
     url = "https://api.github.com/repos/{}/issues".format(repo)
     params: dict = {"state": state, "per_page": 100}
@@ -102,7 +103,7 @@ def fetch_issues(token: str, repo: str, limit: int | None = None, state: str = "
     issues: list[dict] = []
 
     while url:
-        response = requests.get(url, params=params, headers=headers)
+        response = requests.get(url, params=params, headers=headers, timeout=_HTTP_TIMEOUT)
         response.raise_for_status()
 
         remaining = int(response.headers.get("X-RateLimit-Remaining", 1000))
@@ -149,7 +150,7 @@ def create_jira_issue(session: requests.Session, domain: str, payload: dict) -> 
     url = f"https://{domain}/rest/api/3/issue"
     wait = 5
     for attempt in range(4):
-        response = session.post(url, json=payload)
+        response = session.post(url, json=payload, timeout=_HTTP_TIMEOUT)
         if response.status_code == 429:
             if attempt < 3:
                 _console.print(
@@ -186,7 +187,7 @@ def main(
     jira_project_key = os.environ.get("JIRA_PROJECT_KEY", "AICP")
 
     _console.print(f"[bold]Fetching issues from {paperless_repo}...[/bold]")
-    issues = fetch_issues(token=github_token, repo=paperless_repo, limit=limit, state="all")
+    issues = fetch_issues(token=github_token, repo=paperless_repo, limit=limit)
     _console.print(f"Fetched {len(issues)} issues from GitHub")
 
     known_ids = load_imported_ids()
