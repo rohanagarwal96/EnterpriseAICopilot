@@ -107,17 +107,41 @@ def get_tools(user_token: str) -> list[BaseTool]:
         except ToolError as exc:
             return f"[confluence error] {exc}"
 
-    # ── Jira tools (STUB — replaced in SPEC-12) ───────────────────────
+    # ── Jira tools ────────────────────────────────────────────────────
     @tool
     async def search_jira(query: str) -> str:
         """Search Jira for relevant tickets."""
         try:
             return await jira.invoke("search_jira", {"query": query})
         except ToolError as exc:
-            return f"[STUB — implemented in SPEC-12] query: {query} error: {exc}"
+            return f"[jira error] {exc}"
+
+    @tool
+    async def get_issue(issue_key: str) -> str:
+        """Retrieve full Jira issue details by key (e.g. SCRUM-42)."""
+        try:
+            return await jira.invoke("get_issue", {"issue_key": issue_key})
+        except ToolError as exc:
+            return f"[jira error] {exc}"
+
+    @tool
+    async def list_open_issues(label: str = "") -> str:
+        """List open Jira issues, optionally filtered by label."""
+        try:
+            return await jira.invoke("list_open_issues", {"label": label})
+        except ToolError as exc:
+            return f"[jira error] {exc}"
+
+    @tool
+    async def get_recent_issues(days: int = 7) -> str:
+        """List Jira issues updated in the last N days."""
+        try:
+            return await jira.invoke("get_recent_issues", {"days": days})
+        except ToolError as exc:
+            return f"[jira error] {exc}"
 
     return [
         search_codebase, get_file, list_directory, get_symbol,
         search_confluence, get_page, get_page_by_title, list_space_pages,
-        search_jira,
+        search_jira, get_issue, list_open_issues, get_recent_issues,
     ]

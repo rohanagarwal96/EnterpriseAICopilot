@@ -127,9 +127,11 @@ services:
     networks:
       - copilot-net
 
-  # mcp-jira:                         # Dockerfile added in SPEC-12
-  #   build: ./mcp-servers/jira
-  #   ports:
-  #     - "8003:8003"
-  #   env_file: .env
-  #   networks: [copilot-net]
+  mcp-jira:
+    build: ./mcp-servers/jira
+    container_name: copilot-mcp-jira
+    ports:
+      - "8003:8003"
+    env_file: .env
+    networks:
+      - copilot-net
