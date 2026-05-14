@@ -16,7 +16,7 @@ router = APIRouter(tags=["health"])
 
 
 @router.get("/health")
-async def health() -> dict:
+async def health() -> dict[str, str]:
     """Return 200 if the process is alive."""
     return {"status": "ok", "service": "enterprise-ai-copilot", "version": "0.1.0"}
 

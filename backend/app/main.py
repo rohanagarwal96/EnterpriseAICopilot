@@ -1,0 +1,34 @@
+"""FastAPI application factory."""
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.middleware.errors import register_error_handlers
+from app.api.middleware.logging import LoggingMiddleware
+from app.api.routes import chat, docs_gen, health, nl_query
+from app.config import get_settings
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application."""
+    s = get_settings()
+    app = FastAPI(title="Enterprise AI Copilot", version="0.1.0")
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=s.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.add_middleware(LoggingMiddleware)
+
+    app.include_router(health.router)
+    app.include_router(chat.router, prefix="/api")
+    app.include_router(docs_gen.router, prefix="/api")
+    app.include_router(nl_query.router, prefix="/api")
+
+    register_error_handlers(app)
+    return app
+
+
+app = create_app()
