@@ -1,4 +1,7 @@
 """FastAPI application factory."""
+from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -8,10 +11,18 @@ from app.api.routes import chat, docs_gen, health, nl_query
 from app.config import get_settings
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Initialise shared resources on startup and clean up on shutdown."""
+    from app.agent.memory import init_memory
+    await init_memory()
+    yield
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     s = get_settings()
-    app = FastAPI(title="Enterprise AI Copilot", version="0.1.0")
+    app = FastAPI(title="Enterprise AI Copilot", version="0.1.0", lifespan=lifespan)
 
     app.add_middleware(
         CORSMiddleware,

@@ -13,5 +13,5 @@ def build_agent(session_id: str, user_token: str):
         model=get_llm(streaming=True),
         tools=get_tools(user_token=user_token),
         checkpointer=get_memory(),
-        state_modifier=SYSTEM_PROMPT,
+        prompt=SYSTEM_PROMPT,
     )
