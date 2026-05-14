@@ -1,8 +1,4 @@
 """Tests for SPEC-13: Context-Aware Code Suggestions."""
-from collections.abc import AsyncGenerator
-from unittest.mock import AsyncMock, MagicMock, patch
-
-import pytest
 
 
 # ---------------------------------------------------------------------------
