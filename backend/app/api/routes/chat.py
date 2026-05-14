@@ -1,14 +1,35 @@
-"""Chat endpoint stub — implemented in SPEC-13."""
+"""Chat endpoint — streaming SSE response from LangChain agent."""
+from collections.abc import AsyncGenerator
+
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi.responses import StreamingResponse
+from langchain_core.messages import HumanMessage
+
+from app.agent.core import build_agent
+from app.models.chat import ChatRequest
 
 router = APIRouter(tags=["chat"])
 
 
 @router.post("/chat")
-async def chat() -> JSONResponse:
-    """Stub returning 501 until SPEC-13."""
-    return JSONResponse(
-        {"error": "not_implemented", "implemented_in": "SPEC-13"},
-        status_code=501,
-    )
+async def chat(request: ChatRequest) -> StreamingResponse:
+    """Stream agent responses as Server-Sent Events (text/event-stream)."""
+    agent = build_agent(request.session_id, request.user_token)
+    config = {"configurable": {"thread_id": request.session_id}}
+
+    async def stream_tokens() -> AsyncGenerator[str, None]:
+        try:
+            async for event in agent.astream_events(
+                {"messages": [HumanMessage(content=request.message)]},
+                config=config,
+                version="v2",
+            ):
+                if event["event"] == "on_chat_model_stream":
+                    chunk = event["data"]["chunk"]
+                    if chunk.content:
+                        yield f"data: {chunk.content}\n\n"
+        except Exception as exc:  # noqa: BLE001 — agent errors must surface to client, not crash the stream
+            yield f"data: [ERROR] {exc}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(stream_tokens(), media_type="text/event-stream")
