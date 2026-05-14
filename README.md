@@ -33,7 +33,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence | ✅ Complete |
 | SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ✅ Complete |
 | SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ✅ Complete |
-| SPEC-09 | Vector Database Setup | spec/09-vector-database | ⏳ Not Started |
+| SPEC-09 | Vector Database Setup | spec/09-vector-database | ✅ Complete |
 | SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ⏳ Not Started |
 | SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ⏳ Not Started |
 | SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ⏳ Not Started |
@@ -178,3 +178,10 @@ bash scripts/pre-merge-check.sh
 - Memory verified: follow-up "what did I just ask?" returns prior question; persists across restart; new session_id starts fresh
 - Updated docker-compose.yml: redis image → redis/redis-stack-server:latest (RediSearch modules required by langgraph-checkpoint-redis)
 - Tests: 12 unit tests passing (36 total backend unit); curl --no-buffer POST /api/chat streams tokens
+
+### SPEC-09 — Vector Database Setup (merged: 2026-05-14)
+- Fixed SPEC-04 gap: added "content": ch.text to Qdrant payload in embeddings/index_codebase.py; re-indexed 5,594 codebase chunks with --full-reindex
+- Added backend/app/rag/: models.py (RetrievedChunk), qdrant_client.py (AsyncQdrantClient singleton + ensure_collection), cache.py (Redis query cache with hash_query), retriever.py (retrieve() function)
+- retrieve() uses query_points() (qdrant-client 1.18+ API), MatchAny scope filter, Redis cache keyed by hash(query+sorted_scopes)
+- Integration conftest resets Redis singleton between tests to handle Windows event loop lifecycle
+- Tests: 20 unit tests (6 retriever + 8 cache + 4 qdrant_client + 2 models) + 3 integration tests passing against live Qdrant; 56 backend unit total
