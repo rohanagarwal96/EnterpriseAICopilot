@@ -6,7 +6,6 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Optional
 
 import requests
 import typer
@@ -33,10 +32,6 @@ DOCS_SECTION = "Paperless-ngx Documentation"
 DEV_SECTION = "Developer Reference"
 ADR_SECTION = "Architecture Decisions"
 
-_DOCS_STEMS = {
-    "index", "setup", "configuration", "usage",
-    "administration", "advanced_usage", "faq", "troubleshooting",
-}
 _DEV_STEMS = {"api", "development", "changelog", "migration-v3"}
 
 
@@ -107,7 +102,6 @@ def _confluence_session(email: str, token: str) -> requests.Session:
 
 def _find_page(session: requests.Session, domain: str, space_key: str, title: str) -> str | None:
     """Return existing page id if a page with this title exists in the space, else None."""
-    import urllib.parse
     url = f"https://{domain}/wiki/rest/api/content"
     r = session.get(
         url,
@@ -211,7 +205,7 @@ def main(
     domain = os.environ["ATLASSIAN_DOMAIN"]
     email = os.environ["ATLASSIAN_EMAIL"]
     token = os.environ["ATLASSIAN_API_TOKEN"]
-    space_key = os.environ.get("CONFLUENCE_SPACE_KEY", "SCRUM")
+    space_key = os.environ["CONFLUENCE_SPACE_KEY"]
 
     session = _confluence_session(email, token)
     known_titles = load_imported_titles()
