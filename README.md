@@ -42,7 +42,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
 | SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ✅ Complete |
 | SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ✅ Complete |
-| SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ⏳ Not Started |
+| SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ✅ Complete |
 | SPEC-19 | Audit Logging | spec/19-audit-logging | ⏳ Not Started |
 | SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ⏳ Not Started |
 | SPEC-21 | Query Response Cache | spec/21-query-cache | ⏳ Not Started |
@@ -220,3 +220,11 @@ bash scripts/pre-merge-check.sh
 - RAG retriever refactored: SCOPE_COLLECTION_MAP drives collection selection (no Qdrant metadata filter)
 - Empty/unknown scopes → 0 tools returned, 0 Qdrant queries made
 - Tests: 4 retrieval + 3 scope map + 5 tool scope-gating + 3 agent core
+
+### SPEC-18 — Token Forwarding to MCP Tools (merged: 2026-05-14)
+- MCPClient extracted to backend/app/agent/mcp_client.py with factory functions
+- MCPAuthError raised on HTTP 401 from any MCP server; caught per-tool as user-facing string
+- Other MCP HTTP errors propagate to the chat route's global exception handler
+- tools.py now imports MCPClient from mcp_client (ToolError and inline class removed)
+- Tests: 4 mcp_client unit tests + 5 tools scope-gating tests, all passing
+- Phase 5 complete
