@@ -7,4 +7,3 @@ class ChatRequest(BaseModel):
 
     message: str
     session_id: str
-    user_token: str = "dev-token"  # replaced by auth middleware in SPEC-16

@@ -5,13 +5,25 @@ from unittest.mock import MagicMock, patch
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from app.api.middleware.auth import get_current_user
 from app.main import app
+from app.models.auth import UserContext
+
+
+def _stub_user() -> UserContext:
+    return UserContext(
+        user_id="test-user",
+        scopes=["codebase:read", "confluence:read", "jira:read"],
+        raw_token="test-token",
+    )
 
 
 @pytest.fixture
 async def client() -> AsyncGenerator[AsyncClient, None]:  # type: ignore[misc]
+    app.dependency_overrides[get_current_user] = _stub_user
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+    app.dependency_overrides.pop(get_current_user, None)
 
 
 async def _mock_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:

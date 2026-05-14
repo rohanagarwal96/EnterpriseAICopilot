@@ -7,15 +7,20 @@ from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.core import build_agent
+from app.api.deps import CurrentUser
+from app.models.auth import UserContext
 from app.models.chat import ChatRequest
 
 router = APIRouter(tags=["chat"])
 
 
 @router.post("/chat")
-async def chat(request: ChatRequest) -> StreamingResponse:
+async def chat(
+    request: ChatRequest,
+    user: UserContext = CurrentUser,
+) -> StreamingResponse:
     """Stream agent responses as Server-Sent Events (text/event-stream)."""
-    agent = build_agent(request.session_id, request.user_token)
+    agent = build_agent(request.session_id, user_token=user.raw_token)
     config: RunnableConfig = {"configurable": {"thread_id": request.session_id}}
 
     async def stream_tokens() -> AsyncGenerator[str, None]:
@@ -29,7 +34,7 @@ async def chat(request: ChatRequest) -> StreamingResponse:
                     chunk = event["data"]["chunk"]
                     if chunk.content:
                         yield f"data: {chunk.content}\n\n"
-        except Exception as exc:  # noqa: BLE001 — agent errors must surface to client, not crash the stream
+        except Exception as exc:  # noqa: BLE001
             yield f"data: [ERROR] {exc}\n\n"
         yield "data: [DONE]\n\n"
 
