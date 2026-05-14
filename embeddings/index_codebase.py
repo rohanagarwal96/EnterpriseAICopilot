@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 """Index the paperless-ngx codebase into Qdrant for RAG retrieval."""
+import os
 import subprocess
 import sys
+import time
 import uuid
 from pathlib import Path
 from typing import Callable, Optional
+
+# Force UTF-8 output on Windows to avoid charmap encoding errors with Rich
+os.environ.setdefault("PYTHONUTF8", "1")
+if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+if sys.stderr.encoding and sys.stderr.encoding.lower() not in ("utf-8", "utf8"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
 
 # Path surgery: expose 'embeddings.*' and 'app.*' from any CWD
 _SCRIPT_DIR = Path(__file__).parent
@@ -38,6 +47,44 @@ _CHUNKERS: dict[str, Callable[[str, Path], list[Chunk]]] = {
 
 app = typer.Typer(add_completion=False)
 console = Console()
+
+
+_EMBED_BATCH_SIZE = 16  # chunks per API call (conservative for S0 tier)
+_EMBED_MAX_RETRIES = 6
+_EMBED_RETRY_BASE_SECS = 60  # initial wait on 429; doubles each retry
+
+
+def _embed_with_retry(
+    embed_fn: Callable[[list[str]], list[list[float]]],
+    texts: list[str],
+    batch_size: int = _EMBED_BATCH_SIZE,
+) -> list[list[float]]:
+    """Call embed_fn in small batches with exponential back-off on 429."""
+    results: list[list[float]] = []
+    for i in range(0, len(texts), batch_size):
+        batch = texts[i : i + batch_size]
+        wait = _EMBED_RETRY_BASE_SECS
+        for attempt in range(_EMBED_MAX_RETRIES):
+            try:
+                results.extend(embed_fn(batch))
+                break
+            except Exception as exc:
+                err_str = str(exc)
+                is_rate_limit = (
+                    "429" in err_str
+                    or "RateLimitReached" in err_str
+                    or "rate limit" in err_str.lower()
+                )
+                if is_rate_limit and attempt < _EMBED_MAX_RETRIES - 1:
+                    console.print(
+                        f"[yellow]Rate limit hit — waiting {wait}s "
+                        f"(attempt {attempt + 1}/{_EMBED_MAX_RETRIES})[/yellow]"
+                    )
+                    time.sleep(wait)
+                    wait = min(wait * 2, 600)  # cap at 10 minutes
+                else:
+                    raise
+    return results
 
 
 def _get_repo_commit(repo_path: Path) -> str:
@@ -134,7 +181,7 @@ def run_indexer(
 
             if new_chunks:
                 texts = [c.text for c, _ in new_chunks]
-                vectors = embed_fn(texts)
+                vectors = _embed_with_retry(embed_fn, texts)
 
                 points = [
                     PointStruct(
