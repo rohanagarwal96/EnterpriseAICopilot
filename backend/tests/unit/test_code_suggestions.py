@@ -41,3 +41,26 @@ def test_chat_request_accepts_file_context() -> None:
     assert req.context is not None
     assert req.context.current_file_path == "src/paperless/consumer.py"
     assert req.context.cursor_line == 42
+
+
+# ---------------------------------------------------------------------------
+# Prompt constants tests
+# ---------------------------------------------------------------------------
+
+def test_default_prompt_exists_and_is_non_empty() -> None:
+    from app.agent.prompts import DEFAULT_PROMPT
+
+    assert isinstance(DEFAULT_PROMPT, str)
+    assert len(DEFAULT_PROMPT) > 20
+
+
+def test_code_suggestion_prompt_instructs_search_codebase() -> None:
+    from app.agent.prompts import CODE_SUGGESTION_PROMPT
+
+    assert "search_codebase" in CODE_SUGGESTION_PROMPT
+
+
+def test_code_suggestion_prompt_instructs_citing_file_paths() -> None:
+    from app.agent.prompts import CODE_SUGGESTION_PROMPT
+
+    assert "file_path" in CODE_SUGGESTION_PROMPT or "file path" in CODE_SUGGESTION_PROMPT.lower()
