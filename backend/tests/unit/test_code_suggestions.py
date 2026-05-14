@@ -70,10 +70,10 @@ def test_code_suggestion_prompt_instructs_citing_file_paths() -> None:
 # build_agent mode routing tests
 # ---------------------------------------------------------------------------
 
-from unittest.mock import MagicMock, patch  # noqa: E402
-
 
 def test_build_agent_code_mode_uses_code_suggestion_prompt() -> None:
+    from unittest.mock import patch
+
     with (
         patch("app.agent.core.get_llm"),
         patch("app.agent.core.get_tools"),
@@ -90,6 +90,8 @@ def test_build_agent_code_mode_uses_code_suggestion_prompt() -> None:
 
 
 def test_build_agent_default_mode_uses_default_prompt() -> None:
+    from unittest.mock import patch
+
     with (
         patch("app.agent.core.get_llm"),
         patch("app.agent.core.get_tools"),
@@ -106,6 +108,8 @@ def test_build_agent_default_mode_uses_default_prompt() -> None:
 
 
 def test_build_agent_unknown_mode_falls_back_to_default_prompt() -> None:
+    from unittest.mock import patch
+
     with (
         patch("app.agent.core.get_llm"),
         patch("app.agent.core.get_tools"),
