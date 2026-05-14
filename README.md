@@ -32,7 +32,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira | ✅ Complete |
 | SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence | ✅ Complete |
 | SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ✅ Complete |
-| SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ⏳ Not Started |
+| SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ✅ Complete |
 | SPEC-09 | Vector Database Setup | spec/09-vector-database | ⏳ Not Started |
 | SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ⏳ Not Started |
 | SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ⏳ Not Started |
@@ -169,3 +169,12 @@ bash scripts/pre-merge-check.sh
 - Added backend/Dockerfile; docker-compose backend service with health check
 - All three dependency checks (qdrant, redis, postgres) return ok in /ready
 - Tests: 12 unit tests passing; curl /health → 200, POST /api/chat → 501
+
+### SPEC-08 — LangChain Agent Core (merged: 2026-05-14)
+- Added backend/app/agent/: core.py (build_agent factory), tools.py (3 stub tools), memory.py (AsyncRedisSaver), prompts.py (system prompt)
+- Added backend/app/models/chat.py: ChatRequest Pydantic model (message, session_id, user_token)
+- Replaced POST /api/chat 501 stub with SSE streaming route using astream_events(version="v2")
+- Conversation history persisted in Redis Stack via AsyncRedisSaver; lifespan init on startup
+- Memory verified: follow-up "what did I just ask?" returns prior question; persists across restart; new session_id starts fresh
+- Updated docker-compose.yml: redis image → redis/redis-stack-server:latest (RediSearch modules required by langgraph-checkpoint-redis)
+- Tests: 12 unit tests passing (36 total backend unit); curl --no-buffer POST /api/chat streams tokens
