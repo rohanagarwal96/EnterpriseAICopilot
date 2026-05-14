@@ -66,3 +66,25 @@ def test_fetch_issues_follows_next_link() -> None:
 
     assert len(issues) == 2
     assert issues[1]["id"] == 2
+
+
+def test_fetch_issues_sleeps_on_rate_limit() -> None:
+    import time as time_module
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = [{"id": 1, "number": 1}]
+    mock_response.headers = {
+        "X-RateLimit-Remaining": "5",  # below threshold of 10
+        "X-RateLimit-Reset": str(int(time_module.time()) + 30),  # 30 seconds from now
+        "Link": "",
+    }
+    mock_response.raise_for_status = MagicMock()
+
+    with patch("github_to_jira.requests.get", return_value=mock_response):
+        with patch("github_to_jira.time.sleep") as mock_sleep:
+            issues = fetch_issues(token="tok", repo="x/y")
+
+    mock_sleep.assert_called_once()
+    sleep_arg = mock_sleep.call_args[0][0]
+    assert sleep_arg > 0, "Should sleep a positive duration when rate limited"
+    assert len(issues) == 1

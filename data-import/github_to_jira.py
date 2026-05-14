@@ -107,7 +107,7 @@ def fetch_issues(token: str, repo: str, limit: int | None = None) -> list[dict]:
         remaining = int(response.headers.get("X-RateLimit-Remaining", 1000))
         if remaining < 10:
             reset_ts = int(response.headers.get("X-RateLimit-Reset", 0))
-            sleep_secs = max(1, reset_ts - int(time.time())) + 1
+            sleep_secs = max(1, reset_ts - int(time.time()))
             _console.print(f"[yellow]GitHub rate limit low — sleeping {sleep_secs}s[/yellow]")
             time.sleep(sleep_secs)
 
