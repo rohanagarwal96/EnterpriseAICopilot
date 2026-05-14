@@ -13,6 +13,7 @@ def _stub_missing_packages() -> None:
     - Only stub a package when it is genuinely absent from sys.modules.
     - Never overwrite a package that is already installed.
     - Stubs are minimal: only the names actually imported by app code are provided.
+    - Never stub packages needed by integration tests (marked @pytest.mark.integration).
     """
     # --- langgraph-checkpoint-redis (not pip-installed in dev) ---
     # Only the redis sub-packages are stubbed; the real langgraph.checkpoint
@@ -28,25 +29,11 @@ def _stub_missing_packages() -> None:
         sys.modules["langgraph.checkpoint.redis"] = redis_mod
         sys.modules["langgraph.checkpoint.redis.aio"] = aio_mod
 
-    # --- langchain-openai (not pip-installed in dev) ---
-    # app/llm.py and app/embeddings.py import AzureChatOpenAI / AzureOpenAIEmbeddings
-    # at module level. Tests in test_llm.py and test_embeddings.py also import these
-    # names directly and use them as spec= arguments to MagicMock, which requires
-    # them to be real classes (not Mock objects). Plain sentinel classes satisfy both
-    # requirements: they work as spec= targets AND the per-test patches replace
-    # them before any real constructor is called.
-    if "langchain_openai" not in sys.modules:
-
-        class AzureChatOpenAI:  # noqa: N801 — sentinel, not a real implementation
-            """Sentinel class standing in for langchain_openai.AzureChatOpenAI."""
-
-        class AzureOpenAIEmbeddings:  # noqa: N801 — sentinel, not a real implementation
-            """Sentinel class standing in for langchain_openai.AzureOpenAIEmbeddings."""
-
-        lo_mod = types.ModuleType("langchain_openai")
-        lo_mod.AzureChatOpenAI = AzureChatOpenAI  # type: ignore[attr-defined]
-        lo_mod.AzureOpenAIEmbeddings = AzureOpenAIEmbeddings  # type: ignore[attr-defined]
-        sys.modules["langchain_openai"] = lo_mod
+    # --- langchain-openai (IS pip-installed and needed for integration tests) ---
+    # DO NOT stub this package. It is installed via requirements.txt and required
+    # for integration tests marked @pytest.mark.integration to work with real Azure
+    # OpenAI credentials. Unit tests that need mocked versions use monkeypatch/MagicMock
+    # fixtures per-test.
 
 
 _stub_missing_packages()
