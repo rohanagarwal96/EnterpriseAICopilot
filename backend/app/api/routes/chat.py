@@ -20,7 +20,7 @@ async def chat(
     user: UserContext = CurrentUser,
 ) -> StreamingResponse:
     """Stream agent responses as Server-Sent Events (text/event-stream)."""
-    agent = build_agent(request.session_id, user_token=user.raw_token)
+    agent = build_agent(request.session_id, user_token=user.raw_token, user_scopes=user.scopes)
     config: RunnableConfig = {"configurable": {"thread_id": request.session_id}}
 
     async def stream_tokens() -> AsyncGenerator[str, None]:
