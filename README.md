@@ -30,7 +30,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-03 | Azure OpenAI Integration | spec/03-azure-openai-integration | ✅ Complete |
 | SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ✅ Complete |
 | SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira | ✅ Complete |
-| SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence-importer | ⏳ Not Started |
+| SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence | ✅ Complete |
 | SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ⏳ Not Started |
 | SPEC-08 | LangChain Agent Core | spec/08-langchain-agent-core | ⏳ Not Started |
 | SPEC-09 | Vector Database Setup | spec/09-vector-database | ⏳ Not Started |
@@ -153,3 +153,10 @@ bash scripts/pre-merge-check.sh
 - Idempotency via data-import/imported_issues.json (gitignored); re-run creates 0 new tickets
 - Note: paperless-ngx has ~5 open GitHub issues currently; used state=all to import 20 for testing
 - Tests: 12 mapping/ADF + 7 pagination/rate-limit unit tests = 19 passing
+
+### SPEC-06 — Documentation → Confluence Importer (merged: 2026-05-14)
+- Added data-import/md_to_confluence.py: Markdown → Confluence storage format via md2cf/mistune
+- Added data-import/docs_to_confluence.py: typer CLI, 3-section hierarchy (Docs/DevRef/ADRs), title-based idempotency, 0.5s throttle, exponential backoff on 429
+- Added data-import/adrs/: 5 pre-written ADR files referencing real paperless-ngx architecture
+- Created 20 Confluence pages in SCRUM space: 3 parent sections + 12 docs + 5 ADRs
+- Tests: 3 converter + 3 hierarchy unit tests = 6 passing
