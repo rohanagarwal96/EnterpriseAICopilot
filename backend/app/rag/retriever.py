@@ -96,6 +96,10 @@ async def _retrieve_from_collection(
         )
 
     if settings.enable_query_cache:
-        await cache_set(cache_key, [c.model_dump() for c in chunks], settings.embedding_cache_ttl_seconds)
+        await cache_set(
+            cache_key,
+            [c.model_dump() for c in chunks],
+            settings.embedding_cache_ttl_seconds,
+        )
 
     return chunks
