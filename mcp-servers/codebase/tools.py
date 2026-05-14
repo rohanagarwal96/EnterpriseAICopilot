@@ -30,7 +30,7 @@ def _repo_path() -> Path:
 
 def _safe_resolve(base: Path, relative: str) -> Path:
     resolved = (base / relative).resolve()
-    if not str(resolved).startswith(str(base.resolve())):
+    if not resolved.is_relative_to(base.resolve()):
         raise ValueError(f"path traversal detected: {relative!r}")
     return resolved
 

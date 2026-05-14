@@ -119,3 +119,39 @@ async def test_list_directory_rejects_traversal(tmp_path: Path) -> None:
         result = await list_directory("../../etc")
     assert "Error" in result
     assert "traversal" in result.lower()
+
+
+@pytest.mark.asyncio
+async def test_get_symbol_exact_match_returns_result() -> None:
+    mock_qdrant = AsyncMock()
+    mock_record = MagicMock()
+    mock_record.payload = {"file_path": "src/foo.py", "line_start": 10, "content": "def foo(): pass"}
+    # scroll returns (list_of_records, next_offset)
+    mock_qdrant.scroll = AsyncMock(return_value=([mock_record], None))
+    with patch("tools._get_qdrant", return_value=mock_qdrant):
+        from tools import get_symbol
+        result = await get_symbol("foo")
+    assert "[src/foo.py:10]" in result
+    assert "def foo(): pass" in result
+
+
+@pytest.mark.asyncio
+async def test_get_symbol_falls_back_to_semantic_when_no_exact_match() -> None:
+    mock_embed = AsyncMock()
+    mock_embed.aembed_query = AsyncMock(return_value=[0.1] * 1536)
+    mock_qdrant = AsyncMock()
+    # scroll returns empty — triggers fallback
+    mock_qdrant.scroll = AsyncMock(return_value=([], None))
+    mock_qdrant.query_points = AsyncMock(
+        return_value=_qdrant_response(
+            [_qdrant_hit("src/bar.py", 20, "class Bar: pass")]
+        )
+    )
+    with (
+        patch("tools._get_qdrant", return_value=mock_qdrant),
+        patch("tools._get_embeddings", return_value=mock_embed),
+    ):
+        from tools import get_symbol
+        result = await get_symbol("Bar")
+    assert "[src/bar.py:20]" in result
+    assert "class Bar: pass" in result
