@@ -1,6 +1,7 @@
 """Tests for the RAG retrieve() function."""
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 
 def _make_qdrant_hit(

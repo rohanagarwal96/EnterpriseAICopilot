@@ -33,7 +33,7 @@ def clear_settings_cache() -> Generator[None, None, None]:
 
 
 @pytest.fixture
-def mock_env() -> None:
+def mock_env() -> Generator[None, None, None]:
     """Set up minimal environment variables for Settings."""
     env = {
         "AZURE_OPENAI_ENDPOINT": "https://test.openai.azure.com/",
@@ -51,7 +51,7 @@ def mock_env() -> None:
         yield
 
 
-def test_get_qdrant_constructs_client_with_settings_url(mock_env) -> None:
+def test_get_qdrant_constructs_client_with_settings_url(mock_env: None) -> None:
     """Test that get_qdrant constructs AsyncQdrantClient with qdrant_url from settings."""
     with patch("app.rag.qdrant_client.AsyncQdrantClient") as mock_cls:
         from app.rag.qdrant_client import get_qdrant
@@ -61,7 +61,7 @@ def test_get_qdrant_constructs_client_with_settings_url(mock_env) -> None:
     assert client is mock_cls.return_value
 
 
-def test_get_qdrant_returns_same_instance_on_repeated_calls(mock_env) -> None:
+def test_get_qdrant_returns_same_instance_on_repeated_calls(mock_env: None) -> None:
     """Test that get_qdrant returns the same instance (lru_cache works)."""
     with patch("app.rag.qdrant_client.AsyncQdrantClient"):
         from app.rag.qdrant_client import get_qdrant
@@ -72,7 +72,7 @@ def test_get_qdrant_returns_same_instance_on_repeated_calls(mock_env) -> None:
 
 
 @pytest.mark.asyncio
-async def test_ensure_collection_creates_when_not_existing(mock_env) -> None:
+async def test_ensure_collection_creates_when_not_existing(mock_env: None) -> None:
     """Test that ensure_collection creates collection when it doesn't exist."""
     from qdrant_client.models import Distance, VectorParams
 
@@ -91,7 +91,7 @@ async def test_ensure_collection_creates_when_not_existing(mock_env) -> None:
 
 
 @pytest.mark.asyncio
-async def test_ensure_collection_skips_creation_when_already_exists(mock_env) -> None:
+async def test_ensure_collection_skips_creation_when_already_exists(mock_env: None) -> None:
     """Test that ensure_collection skips creation when collection already exists."""
     existing_col = MagicMock()
     existing_col.name = "my_collection"

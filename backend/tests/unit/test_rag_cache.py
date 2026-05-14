@@ -1,8 +1,8 @@
 """Tests for the RAG embedding query cache."""
 import json
-import pytest
 from unittest.mock import AsyncMock, patch
 
+import pytest
 
 # ── hash_query ────────────────────────────────────────────────────────────────
 
