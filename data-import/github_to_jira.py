@@ -120,3 +120,112 @@ def fetch_issues(token: str, repo: str, limit: int | None = None) -> list[dict]:
         params = {}  # URL already contains pagination params after first page
 
     return issues[:limit] if limit is not None else issues
+
+
+# ---------------------------------------------------------------------------
+# Jira API
+# ---------------------------------------------------------------------------
+
+
+def _jira_session(email: str, token: str) -> requests.Session:
+    """Return a requests.Session pre-configured with Jira Basic Auth."""
+    credentials = base64.b64encode(f"{email}:{token}".encode()).decode()
+    session = requests.Session()
+    session.headers.update({
+        "Authorization": f"Basic {credentials}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    })
+    return session
+
+
+def create_jira_issue(session: requests.Session, domain: str, payload: dict) -> str:
+    """POST a new Jira issue and return the created issue key (e.g. AICP-42).
+
+    Retries up to 3 times on HTTP 429 with exponential back-off.
+    Raises on non-retryable errors.
+    """
+    url = f"https://{domain}/rest/api/3/issue"
+    wait = 5
+    for attempt in range(4):
+        response = session.post(url, json=payload)
+        if response.status_code == 429:
+            if attempt < 3:
+                _console.print(
+                    f"[yellow]Jira 429 — waiting {wait}s (attempt {attempt + 1}/3)[/yellow]"
+                )
+                time.sleep(wait)
+                wait = min(wait * 2, 60)
+                continue
+            response.raise_for_status()
+        response.raise_for_status()
+        return response.json()["key"]
+    raise RuntimeError("Unreachable")  # pragma: no cover
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env")
+
+
+@app.command()
+def main(
+    limit: Optional[int] = typer.Option(None, "--limit", help="Max issues to import (default: all)"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print issues without creating Jira tickets"),
+) -> None:
+    """Import open paperless-ngx GitHub issues into Jira."""
+    github_token = os.environ["GITHUB_TOKEN"]
+    paperless_repo = os.environ.get("PAPERLESS_REPO", "paperless-ngx/paperless-ngx")
+    atlassian_domain = os.environ["ATLASSIAN_DOMAIN"]
+    atlassian_email = os.environ["ATLASSIAN_EMAIL"]
+    atlassian_token = os.environ["ATLASSIAN_API_TOKEN"]
+    jira_project_key = os.environ.get("JIRA_PROJECT_KEY", "AICP")
+
+    _console.print(f"[bold]Fetching issues from {paperless_repo}...[/bold]")
+    issues = fetch_issues(token=github_token, repo=paperless_repo, limit=limit)
+    _console.print(f"Fetched {len(issues)} open issues from GitHub")
+
+    known_ids = load_imported_ids()
+    new_issues = filter_new_issues(issues, known_ids)
+
+    _console.print(
+        f"{len(new_issues)} new, {len(issues) - len(new_issues)} already imported"
+    )
+
+    if dry_run:
+        for issue in new_issues:
+            _console.print(f"  [dim]#[/dim][cyan]{issue['number']}[/cyan] — {issue['title']}")
+        _console.print(f"\n[bold]Dry run complete.[/bold] Would create {len(new_issues)} tickets.")
+        return
+
+    session = _jira_session(atlassian_email, atlassian_token)
+    created = 0
+    errors = 0
+
+    for issue in new_issues:
+        payload = build_jira_payload(issue, project_key=jira_project_key)
+        try:
+            key = create_jira_issue(session, atlassian_domain, payload)
+            known_ids.add(issue["id"])
+            save_imported_ids(known_ids)
+            _console.print(f"  [green]✓[/green] {key} — #{issue['number']} {issue['title']}")
+            created += 1
+            time.sleep(0.2)
+        except requests.HTTPError as exc:
+            _console.print(
+                f"  [red]✗[/red] #{issue['number']} — Jira error {exc.response.status_code}: "
+                f"{exc.response.text[:120]}",
+                err=True,
+            )
+            errors += 1
+
+    _console.print(
+        f"\n[bold]Done:[/bold] {created} created, {errors} errors"
+    )
+
+
+if __name__ == "__main__":
+    app()
