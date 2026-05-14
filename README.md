@@ -41,7 +41,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ⏳ Not Started |
 | SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
 | SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ✅ Complete |
-| SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ⏳ Not Started |
+| SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ✅ Complete |
 | SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ⏳ Not Started |
 | SPEC-19 | Audit Logging | spec/19-audit-logging | ⏳ Not Started |
 | SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ⏳ Not Started |
@@ -213,3 +213,10 @@ bash scripts/pre-merge-check.sh
 - UserContext(user_id, scopes, raw_token) available in every authenticated route
 - ChatRequest.user_token removed — token comes exclusively from Authorization header
 - Tests: 6 auth middleware + 3 route protection, all passing
+
+### SPEC-17 — Permission-Scoped Retrieval (merged: 2026-05-14)
+- get_tools() now accepts user_scopes and returns only permitted tools
+- codebase:read → 4 tools, confluence:read → 4 tools, jira:read → 4 tools
+- RAG retriever refactored: SCOPE_COLLECTION_MAP drives collection selection (no Qdrant metadata filter)
+- Empty/unknown scopes → 0 tools returned, 0 Qdrant queries made
+- Tests: 4 retrieval + 3 scope map + 5 tool scope-gating + 3 agent core
