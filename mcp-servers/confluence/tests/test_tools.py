@@ -116,7 +116,7 @@ async def test_search_confluence_returns_error_on_http_failure(mock_settings: Ma
     mock_client = AsyncMock()
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(side_effect=httpx.RequestError("connection refused"))
+    mock_client.get = AsyncMock(side_effect=httpx.RequestError("connection refused", request=MagicMock()))
 
     with (
         patch("tools.get_settings", return_value=mock_settings),
@@ -126,3 +126,51 @@ async def test_search_confluence_returns_error_on_http_failure(mock_settings: Ma
         result = await search_confluence("anything")
 
     assert "Error" in result
+
+
+@pytest.mark.asyncio
+async def test_get_page_by_title_returns_content(mock_settings: MagicMock) -> None:
+    mock_client = AsyncMock()
+    mock_resp = MagicMock()
+    mock_resp.json.return_value = {
+        "results": [
+            {
+                "title": "Installation Guide",
+                "body": {"storage": {"value": "<p>Install with Docker.</p>"}},
+            }
+        ]
+    }
+    mock_resp.raise_for_status = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.get = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch("tools.get_settings", return_value=mock_settings),
+        patch("tools.get_confluence_client", return_value=mock_client),
+    ):
+        from tools import get_page_by_title
+        result = await get_page_by_title("Installation Guide")
+
+    assert "# Installation Guide" in result
+    assert "Install with Docker" in result
+
+
+@pytest.mark.asyncio
+async def test_get_page_by_title_returns_not_found(mock_settings: MagicMock) -> None:
+    mock_client = AsyncMock()
+    mock_resp = MagicMock()
+    mock_resp.json.return_value = {"results": []}
+    mock_resp.raise_for_status = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.get = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch("tools.get_settings", return_value=mock_settings),
+        patch("tools.get_confluence_client", return_value=mock_client),
+    ):
+        from tools import get_page_by_title
+        result = await get_page_by_title("Nonexistent Page")
+
+    assert "not found" in result.lower()
