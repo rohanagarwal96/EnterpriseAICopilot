@@ -28,7 +28,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-01 | Repository & Project Structure | spec/01-repo-structure | ✅ Complete |
 | SPEC-02 | Local Development Environment | spec/02-local-dev-env | ✅ Complete |
 | SPEC-03 | Azure OpenAI Integration | spec/03-azure-openai-integration | ✅ Complete |
-| SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ⏳ Not Started |
+| SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ✅ Complete |
 | SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira-importer | ⏳ Not Started |
 | SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence-importer | ⏳ Not Started |
 | SPEC-07 | FastAPI Application Scaffold | spec/07-fastapi-scaffold | ⏳ Not Started |
@@ -137,3 +137,12 @@ bash scripts/pre-merge-check.sh
 - Added langchain-openai, langchain, langchain-core to backend/requirements.txt
 - Added root pyproject.toml for mypy config; backend/pyproject.toml: pydantic plugin + langchain stubs
 - Tests: 12 unit (5 config + 3 llm + 2 embeddings + 2 callbacks) + 2 Azure integration, all passing
+
+### SPEC-04 — Paperless-ngx Codebase Indexer (merged: 2026-05-13)
+- Added embeddings/chunkers/: python (AST), ts (fixed-size 300 tokens/50 overlap), markdown (heading-based)
+- Added embeddings/utils.py: content_hash (SHA-256), count_tokens (tiktoken cl100k_base), detect_language
+- Added embeddings/qdrant_helper.py: ensure_collection, get_existing_hashes, upsert, delete
+- Added embeddings/index_codebase.py: typer CLI pipeline with rich progress + hash-based dedup
+- Qdrant collection 'codebase' populated with 5,591 points from paperless-ngx (~70k LOC)
+- Fixed AzureOpenAIEmbeddings parameter: deployment= (canonical field, mypy strict)
+- Tests: 21 chunking + 5 dedup unit tests + 3 e2e integration tests, all passing
