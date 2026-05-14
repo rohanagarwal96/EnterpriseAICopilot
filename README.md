@@ -36,7 +36,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-09 | Vector Database Setup | spec/09-vector-database | ✅ Complete |
 | SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ✅ Complete |
 | SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ✅ Complete |
-| SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ⏳ Not Started |
+| SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ✅ Complete |
 | SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ⏳ Not Started |
 | SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ⏳ Not Started |
 | SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
@@ -199,3 +199,10 @@ bash scripts/pre-merge-check.sh
 - HTML stripped with BeautifulSoup; env-based Atlassian Basic Auth
 - Integration tests marked @pytest.mark.integration (skip without real credentials)
 - Backend agent now has 9 tools (4 codebase + 4 confluence + 1 jira stub)
+
+### SPEC-12 — Jira MCP Server (merged: 2026-05-14)
+- Built mcp-jira FastAPI service on port 8003
+- Tools: search_jira, get_issue, list_open_issues, get_recent_issues
+- ADF-to-text parser handles paragraphs, lists, headings, code blocks
+- Integration tests marked @pytest.mark.integration (skip without real credentials)
+- Backend agent now has all 12 tools — Phase 4 complete
