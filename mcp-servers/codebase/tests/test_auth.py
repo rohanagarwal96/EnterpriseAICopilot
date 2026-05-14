@@ -60,3 +60,24 @@ def test_expired_token_returns_401(client: TestClient) -> None:
         headers={"Authorization": f"Bearer {_make_token(expired=True)}"},
     )
     assert resp.status_code == 401
+
+
+def test_invoke_unknown_tool_returns_400(client: TestClient) -> None:
+    resp = client.post(
+        "/invoke",
+        json={"tool": "nonexistent_tool", "input": {}},
+        headers={"Authorization": f"Bearer {_make_token()}"},
+    )
+    assert resp.status_code == 400
+    assert "Unknown tool" in resp.json()["detail"]
+
+
+def test_invoke_bad_input_returns_400(client: TestClient) -> None:
+    # list_directory requires directory_path; passing empty input triggers TypeError → 400
+    resp = client.post(
+        "/invoke",
+        json={"tool": "list_directory", "input": {}},
+        headers={"Authorization": f"Bearer {_make_token()}"},
+    )
+    assert resp.status_code == 400
+    assert "Invalid input" in resp.json()["detail"]
