@@ -27,7 +27,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 |------|-------|--------|--------|
 | SPEC-01 | Repository & Project Structure | spec/01-repo-structure | ✅ Complete |
 | SPEC-02 | Local Development Environment | spec/02-local-dev-env | ✅ Complete |
-| SPEC-03 | Azure OpenAI Integration | spec/03-azure-openai-integration | ⏳ Not Started |
+| SPEC-03 | Azure OpenAI Integration | spec/03-azure-openai-integration | ✅ Complete |
 | SPEC-04 | Paperless-ngx Codebase Indexer | spec/04-codebase-indexer | ⏳ Not Started |
 | SPEC-05 | GitHub Issues → Jira Importer | spec/05-github-to-jira-importer | ⏳ Not Started |
 | SPEC-06 | Documentation → Confluence Importer | spec/06-docs-to-confluence-importer | ⏳ Not Started |
@@ -128,3 +128,12 @@ bash scripts/pre-merge-check.sh
 - Added tests/integration/test_infrastructure.py: 4 tests, all passing
 - Unskipped tests/test_generate_token.py: 3 tests now passing
 - Tests: 10 passing (1 backend + 5 unit + 4 integration), exit 0
+
+### SPEC-03 — Azure OpenAI Integration (merged: 2026-05-13)
+- Added backend/app/config.py: pydantic-settings Settings class + get_settings() cached factory
+- Added backend/app/llm.py: get_llm() AzureChatOpenAI singleton with max_retries=3
+- Added backend/app/embeddings.py: get_embeddings() AzureOpenAIEmbeddings singleton
+- Added backend/app/callbacks.py: TokenTrackingCallback logs token usage via stdlib logging
+- Added langchain-openai, langchain, langchain-core to backend/requirements.txt
+- Added root pyproject.toml for mypy config; backend/pyproject.toml: pydantic plugin + langchain stubs
+- Tests: 12 unit (5 config + 3 llm + 2 embeddings + 2 callbacks) + 2 Azure integration, all passing
