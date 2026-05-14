@@ -21,7 +21,8 @@ if str(_DIR) not in sys.path:
 from adf_converter import markdown_to_adf
 
 _STATE_FILE = Path(__file__).parent / "imported_issues.json"
-_console = Console()
+_console = Console(highlight=False)
+_stderr = Console(stderr=True, highlight=False)
 app = typer.Typer(add_completion=False)
 
 
@@ -32,7 +33,7 @@ app = typer.Typer(add_completion=False)
 def build_jira_payload(issue: dict, project_key: str) -> dict:
     """Build the Jira REST API v3 issue creation payload from a GitHub issue dict."""
     body = issue.get("body") or ""
-    footer = f"GitHub #{issue['number']} — {issue['html_url']}"
+    footer = f"GitHub #{issue['number']} - {issue['html_url']}"
     full_text = (body + "\n\n" + footer) if body else footer
 
     return {
@@ -41,7 +42,7 @@ def build_jira_payload(issue: dict, project_key: str) -> dict:
             "summary": issue["title"],
             "description": markdown_to_adf(full_text),
             "issuetype": {"name": "Task"},
-            "labels": [label["name"] for label in issue.get("labels", [])],
+            "labels": [label["name"].replace(" ", "-") for label in issue.get("labels", [])],
         }
     }
 
@@ -90,10 +91,10 @@ def _parse_next_link(link_header: str) -> str | None:
     return None
 
 
-def fetch_issues(token: str, repo: str, limit: int | None = None) -> list[dict]:
-    """Fetch all open issues from a GitHub repo, respecting rate limits."""
+def fetch_issues(token: str, repo: str, limit: int | None = None, state: str = "all") -> list[dict]:
+    """Fetch issues from a GitHub repo (open and closed by default), respecting rate limits."""
     url = "https://api.github.com/repos/{}/issues".format(repo)
-    params: dict = {"state": "open", "per_page": 100}
+    params: dict = {"state": state, "per_page": 100}
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github.v3+json",
@@ -108,7 +109,7 @@ def fetch_issues(token: str, repo: str, limit: int | None = None) -> list[dict]:
         if remaining < 10:
             reset_ts = int(response.headers.get("X-RateLimit-Reset", 0))
             sleep_secs = max(1, reset_ts - int(time.time()))
-            _console.print(f"[yellow]GitHub rate limit low — sleeping {sleep_secs}s[/yellow]")
+            _console.print(f"[yellow]GitHub rate limit low - sleeping {sleep_secs}s[/yellow]")
             time.sleep(sleep_secs)
 
         issues.extend(response.json())
@@ -152,7 +153,7 @@ def create_jira_issue(session: requests.Session, domain: str, payload: dict) -> 
         if response.status_code == 429:
             if attempt < 3:
                 _console.print(
-                    f"[yellow]Jira 429 — waiting {wait}s (attempt {attempt + 1}/3)[/yellow]"
+                    f"[yellow]Jira 429 - waiting {wait}s (attempt {attempt + 1}/3)[/yellow]"
                 )
                 time.sleep(wait)
                 wait = min(wait * 2, 60)
@@ -185,8 +186,8 @@ def main(
     jira_project_key = os.environ.get("JIRA_PROJECT_KEY", "AICP")
 
     _console.print(f"[bold]Fetching issues from {paperless_repo}...[/bold]")
-    issues = fetch_issues(token=github_token, repo=paperless_repo, limit=limit)
-    _console.print(f"Fetched {len(issues)} open issues from GitHub")
+    issues = fetch_issues(token=github_token, repo=paperless_repo, limit=limit, state="all")
+    _console.print(f"Fetched {len(issues)} issues from GitHub")
 
     known_ids = load_imported_ids()
     new_issues = filter_new_issues(issues, known_ids)
@@ -197,7 +198,7 @@ def main(
 
     if dry_run:
         for issue in new_issues:
-            _console.print(f"  [dim]#[/dim][cyan]{issue['number']}[/cyan] — {issue['title']}")
+            _console.print(f"  [dim]#[/dim][cyan]{issue['number']}[/cyan] - {issue['title']}")
         _console.print(f"\n[bold]Dry run complete.[/bold] Would create {len(new_issues)} tickets.")
         return
 
@@ -211,14 +212,13 @@ def main(
             key = create_jira_issue(session, atlassian_domain, payload)
             known_ids.add(issue["id"])
             save_imported_ids(known_ids)
-            _console.print(f"  [green]✓[/green] {key} — #{issue['number']} {issue['title']}")
+            _console.print(f"  [green]OK[/green] {key} - #{issue['number']} {issue['title']}")
             created += 1
             time.sleep(0.2)
         except requests.HTTPError as exc:
-            _console.print(
-                f"  [red]✗[/red] #{issue['number']} — Jira error {exc.response.status_code}: "
+            _stderr.print(
+                f"  [red]FAIL[/red] #{issue['number']} - Jira error {exc.response.status_code}: "
                 f"{exc.response.text[:120]}",
-                err=True,
             )
             errors += 1
 
