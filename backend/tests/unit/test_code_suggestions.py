@@ -64,3 +64,58 @@ def test_code_suggestion_prompt_instructs_citing_file_paths() -> None:
     from app.agent.prompts import CODE_SUGGESTION_PROMPT
 
     assert "file_path" in CODE_SUGGESTION_PROMPT or "file path" in CODE_SUGGESTION_PROMPT.lower()
+
+
+# ---------------------------------------------------------------------------
+# build_agent mode routing tests
+# ---------------------------------------------------------------------------
+
+from unittest.mock import MagicMock, patch  # noqa: E402
+
+
+def test_build_agent_code_mode_uses_code_suggestion_prompt() -> None:
+    with (
+        patch("app.agent.core.get_llm"),
+        patch("app.agent.core.get_tools"),
+        patch("app.agent.core.get_memory"),
+        patch("app.agent.core.create_react_agent") as mock_create,
+    ):
+        from app.agent.core import build_agent
+        from app.agent.prompts import CODE_SUGGESTION_PROMPT
+
+        build_agent("s1", "tok", user_scopes=[], mode="code")
+
+    _, kwargs = mock_create.call_args
+    assert kwargs["prompt"] == CODE_SUGGESTION_PROMPT
+
+
+def test_build_agent_default_mode_uses_default_prompt() -> None:
+    with (
+        patch("app.agent.core.get_llm"),
+        patch("app.agent.core.get_tools"),
+        patch("app.agent.core.get_memory"),
+        patch("app.agent.core.create_react_agent") as mock_create,
+    ):
+        from app.agent.core import build_agent
+        from app.agent.prompts import DEFAULT_PROMPT
+
+        build_agent("s1", "tok", user_scopes=[], mode="default")
+
+    _, kwargs = mock_create.call_args
+    assert kwargs["prompt"] == DEFAULT_PROMPT
+
+
+def test_build_agent_unknown_mode_falls_back_to_default_prompt() -> None:
+    with (
+        patch("app.agent.core.get_llm"),
+        patch("app.agent.core.get_tools"),
+        patch("app.agent.core.get_memory"),
+        patch("app.agent.core.create_react_agent") as mock_create,
+    ):
+        from app.agent.core import build_agent
+        from app.agent.prompts import DEFAULT_PROMPT
+
+        build_agent("s1", "tok", user_scopes=[], mode="not_a_real_mode")
+
+    _, kwargs = mock_create.call_args
+    assert kwargs["prompt"] == DEFAULT_PROMPT
