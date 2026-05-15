@@ -31,3 +31,73 @@ def test_nl_query_prompt_is_not_default_prompt() -> None:
     from app.agent.prompts import DEFAULT_PROMPT, NL_QUERY_PROMPT
 
     assert NL_QUERY_PROMPT != DEFAULT_PROMPT
+
+
+# ---------------------------------------------------------------------------
+# is_safe_query tests (SPEC-15 hard requirement: DELETE/DROP must be blocked)
+# ---------------------------------------------------------------------------
+
+def test_is_safe_query_allows_select() -> None:
+    from app.agent.sql_safety import is_safe_query
+
+    assert is_safe_query("SELECT * FROM documents_document") is True
+
+
+def test_is_safe_query_blocks_delete() -> None:
+    from app.agent.sql_safety import is_safe_query
+
+    assert is_safe_query("DELETE FROM documents_document") is False
+
+
+def test_is_safe_query_blocks_multi_statement_with_drop() -> None:
+    from app.agent.sql_safety import is_safe_query
+
+    assert is_safe_query("SELECT 1; DROP TABLE documents_document") is False
+
+
+def test_is_safe_query_blocks_insert() -> None:
+    from app.agent.sql_safety import is_safe_query
+
+    assert is_safe_query("INSERT INTO documents_document VALUES (1)") is False
+
+
+def test_is_safe_query_blocks_empty_string() -> None:
+    from app.agent.sql_safety import is_safe_query
+
+    assert is_safe_query("") is False
+
+
+# ---------------------------------------------------------------------------
+# SafeQuerySQLDataBaseTool tests
+# ---------------------------------------------------------------------------
+
+def test_safe_tool_calls_parent_for_select_query() -> None:
+    from unittest.mock import MagicMock, patch
+
+    from langchain_community.tools.sql_database.tool import QuerySQLDataBaseTool
+
+    from app.agent.sql_safety import SafeQuerySQLDataBaseTool
+
+    tool = SafeQuerySQLDataBaseTool(db=MagicMock())
+    with patch.object(
+        QuerySQLDataBaseTool, "_run", return_value="id,title\n1,Doc"
+    ) as mock_parent:
+        result = tool._run("SELECT id, title FROM documents_document")
+
+    mock_parent.assert_called_once()
+    assert result == "id,title\n1,Doc"
+
+
+def test_safe_tool_blocks_delete_without_calling_parent() -> None:
+    from unittest.mock import MagicMock, patch
+
+    from langchain_community.tools.sql_database.tool import QuerySQLDataBaseTool
+
+    from app.agent.sql_safety import SafeQuerySQLDataBaseTool
+
+    tool = SafeQuerySQLDataBaseTool(db=MagicMock())
+    with patch.object(QuerySQLDataBaseTool, "_run") as mock_parent:
+        result = tool._run("DELETE FROM documents_document")
+
+    mock_parent.assert_not_called()
+    assert "ERROR" in result
