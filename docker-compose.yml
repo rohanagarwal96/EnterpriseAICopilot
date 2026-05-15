@@ -135,3 +135,33 @@ services:
     env_file: .env
     networks:
       - copilot-net
+
+  celery-worker:
+    build: ./backend
+    container_name: copilot-celery-worker
+    command: celery -A app.worker.celery_app worker --loglevel=info
+    volumes:
+      - ./embeddings:/app/embeddings:ro
+      - ./data/paperless-ngx:/data/paperless-ngx:ro
+    env_file: .env
+    environment:
+      - CODEBASE_PATH=/data/paperless-ngx
+    networks:
+      - copilot-net
+    depends_on:
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+
+  celery-beat:
+    build: ./backend
+    container_name: copilot-celery-beat
+    command: celery -A app.worker.celery_app beat --loglevel=info
+    volumes:
+      - ./embeddings:/app/embeddings:ro
+    env_file: .env
+    networks:
+      - copilot-net
+    depends_on:
+      - celery-worker
