@@ -14,6 +14,22 @@ from app.config import get_settings
 logger = structlog.get_logger()
 
 
+class _Agent(LangGraphAGUIAgent):
+    """Subclass that fixes the broken super().dict_repr() call in copilotkit 0.1.89.
+
+    LangGraphAGUIAgent inherits from ag_ui_langgraph.LangGraphAgent which does
+    NOT define dict_repr(), so super().dict_repr() raises AttributeError.  We
+    reconstruct the expected return value directly from self.name / self.description.
+    """
+
+    def dict_repr(self) -> dict:  # type: ignore[override]
+        return {
+            "name": self.name,
+            "description": getattr(self, "description", "") or "",
+            "type": "langgraph_agui",
+        }
+
+
 def _passthrough(state: MessagesState) -> MessagesState:
     return state
 
@@ -35,7 +51,7 @@ def _is_execution_request(context: dict[str, Any]) -> bool:
     return bool(context.get("thread_id") or context.get("threadId"))
 
 
-def _agents_factory(context: dict[str, Any]) -> list[LangGraphAGUIAgent]:
+def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
     """Build a per-request LangGraph agent using the JWT from request headers."""
     headers: dict[str, str] = context.get("headers", {})
     auth_header = headers.get("authorization", "")
@@ -58,7 +74,7 @@ def _agents_factory(context: dict[str, Any]) -> list[LangGraphAGUIAgent]:
     # Info requests only need the agent name — skip the expensive LLM build.
     if not _is_execution_request(context):
         logger.info("copilotkit_agent_info", user_id=user_id)
-        return [LangGraphAGUIAgent(name="copilot", graph=_INFO_STUB_GRAPH)]
+        return [_Agent(name="copilot", graph=_INFO_STUB_GRAPH)]
 
     logger.info("copilotkit_agent_factory", user_id=user_id, scopes=scopes)
 
@@ -80,7 +96,7 @@ def _agents_factory(context: dict[str, Any]) -> list[LangGraphAGUIAgent]:
         )
         raise ValueError("Failed to build agent") from exc
 
-    return [LangGraphAGUIAgent(name="copilot", graph=agent)]
+    return [_Agent(name="copilot", graph=agent)]
 
 
 sdk = CopilotKitRemoteEndpoint(
