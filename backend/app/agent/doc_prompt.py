@@ -25,6 +25,7 @@ def build_doc_prompt(request: DocGenerationRequest) -> str:
 
 
 def _format_instructions(fmt: str) -> str:
+    """Return format-specific output instructions for the documentation generation prompt."""
     if fmt == "docstring":
         return 'Wrap output in triple-quotes ("""). Follow Google docstring style.'
     if fmt == "markdown":
