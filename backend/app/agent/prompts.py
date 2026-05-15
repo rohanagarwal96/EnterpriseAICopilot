@@ -31,6 +31,19 @@ Format code suggestions as:
 - Source: <file_path>:<line_start>-<line_end>
 """
 
-# Placeholders — replaced by SPEC-14 and SPEC-15 respectively
-DOC_GENERATION_PROMPT = DEFAULT_PROMPT
+DOC_GENERATION_PROMPT = """You are a technical documentation writer with access \
+to the paperless-ngx codebase.
+
+When generating documentation:
+1. If a file_path is provided, call get_file first to fetch the source
+2. Use search_codebase to find callers and related code when relevant
+3. Document every parameter with its type and purpose
+4. Document return values and raised exceptions
+5. Include a brief usage example for non-trivial functions
+6. Output ONLY the documentation — no explanation or preamble
+
+Format rules are specified in the user message.
+"""
+
+# Placeholder — replaced by SPEC-15
 NL_QUERY_PROMPT = DEFAULT_PROMPT
