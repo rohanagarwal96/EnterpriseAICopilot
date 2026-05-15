@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.middleware.errors import register_error_handlers
 from app.api.middleware.logging import LoggingMiddleware
-from app.api.routes import chat, docs_gen, health, nl_query
+from app.api.routes import admin, chat, docs_gen, health, nl_query
 from app.config import get_settings
 
 
@@ -37,6 +37,7 @@ def create_app() -> FastAPI:
     app.include_router(chat.router, prefix="/api")
     app.include_router(docs_gen.router, prefix="/api")
     app.include_router(nl_query.router, prefix="/api")
+    app.include_router(admin.router, prefix="/api")
 
     register_error_handlers(app)
     return app
