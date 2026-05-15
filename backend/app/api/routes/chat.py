@@ -10,6 +10,7 @@ from app.agent.core import build_agent
 from app.api.deps import CurrentUser
 from app.models.auth import UserContext
 from app.models.chat import ChatRequest
+from app.rag.retriever import retrieve
 
 router = APIRouter(tags=["chat"])
 
@@ -20,13 +21,37 @@ async def chat(
     user: UserContext = CurrentUser,
 ) -> StreamingResponse:
     """Stream agent responses as Server-Sent Events (text/event-stream)."""
-    agent = build_agent(request.session_id, user_token=user.raw_token, user_scopes=user.scopes)
+    message = request.message
+
+    if request.context and request.context.current_file_path:
+        file_header = (
+            f"[Current file: {request.context.current_file_path}, "
+            f"line {request.context.cursor_line}]\n"
+        )
+        if request.context.current_file_content:
+            file_header += f"```\n{request.context.current_file_content}\n```\n"
+        message = file_header + "\n" + message
+
+    if request.mode == "code" and request.context and request.context.current_file_content:
+        retrieval_query = f"{request.message}\n{request.context.current_file_content}"
+        # Pre-warms the backend RAG Redis cache (keyed by query+scopes).
+        # Note: the agent's search_codebase tool routes through the MCP server
+        # and queries Qdrant directly — it does NOT share this cache path.
+        # This pre-warm benefits future direct-RAG calls, not the agent tool.
+        await retrieve(retrieval_query, scopes=user.scopes)
+
+    agent = build_agent(
+        request.session_id,
+        user_token=user.raw_token,
+        user_scopes=user.scopes,
+        mode=request.mode,
+    )
     config: RunnableConfig = {"configurable": {"thread_id": request.session_id}}
 
     async def stream_tokens() -> AsyncGenerator[str, None]:
         try:
             async for event in agent.astream_events(
-                {"messages": [HumanMessage(content=request.message)]},
+                {"messages": [HumanMessage(content=message)]},
                 config=config,
                 version="v2",
             ):

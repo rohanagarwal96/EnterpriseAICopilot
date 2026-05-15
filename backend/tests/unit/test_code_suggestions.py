@@ -1,5 +1,9 @@
 """Tests for SPEC-13: Context-Aware Code Suggestions."""
 
+from collections.abc import AsyncGenerator
+
+import pytest
+from httpx import ASGITransport, AsyncClient  # noqa: F401
 
 # ---------------------------------------------------------------------------
 # FileContext + ChatRequest model tests
@@ -123,3 +127,202 @@ def test_build_agent_unknown_mode_falls_back_to_default_prompt() -> None:
 
     _, kwargs = mock_create.call_args
     assert kwargs["prompt"] == DEFAULT_PROMPT
+
+
+# ---------------------------------------------------------------------------
+# Chat route: context injection + retrieval steering tests
+# ---------------------------------------------------------------------------
+
+
+def _stub_user() -> object:
+    from app.models.auth import UserContext
+
+    return UserContext(
+        user_id="test-user",
+        scopes=["codebase:read", "confluence:read", "jira:read"],
+        raw_token="test-token",
+    )
+
+
+@pytest.fixture
+async def client() -> AsyncGenerator[AsyncClient, None]:  # type: ignore[misc]
+    from app.api.middleware.auth import get_current_user
+    from app.main import app
+
+    app.dependency_overrides[get_current_user] = _stub_user
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+async def _noop_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
+    """Async generator that yields nothing (for capture-only tests)."""
+    return
+    yield  # pragma: no cover — makes this an async generator
+
+
+async def _token_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
+    """Async generator that yields one token event."""
+    from unittest.mock import MagicMock
+
+    chunk = MagicMock()
+    chunk.content = "hello"
+    yield {"event": "on_chat_model_stream", "data": {"chunk": chunk}}
+
+
+async def test_chat_route_prepends_file_path_and_cursor_to_message(
+    client: AsyncClient,
+) -> None:
+    from unittest.mock import MagicMock, patch
+
+    captured_content: list[str] = []
+
+    async def capturing_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
+        input_dict = args[0]  # type: ignore[index]
+        for msg in input_dict["messages"]:  # type: ignore[attr-defined]
+            captured_content.append(msg.content)  # type: ignore[attr-defined]
+        return
+        yield  # pragma: no cover
+
+    mock_agent = MagicMock()
+    mock_agent.astream_events = capturing_stream
+
+    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+        await client.post(
+            "/api/chat",
+            json={
+                "message": "what does this do?",
+                "session_id": "s1",
+                "mode": "code",
+                "context": {
+                    "current_file_path": "src/paperless/consumer.py",
+                    "cursor_line": 15,
+                    "current_file_content": "",
+                },
+            },
+        )
+
+    assert len(captured_content) == 1
+    assert "[Current file: src/paperless/consumer.py, line 15]" in captured_content[0]
+    assert "what does this do?" in captured_content[0]
+
+
+async def test_chat_route_includes_file_content_as_fenced_block(
+    client: AsyncClient,
+) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    captured_content: list[str] = []
+
+    async def capturing_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
+        input_dict = args[0]  # type: ignore[index]
+        for msg in input_dict["messages"]:  # type: ignore[attr-defined]
+            captured_content.append(msg.content)  # type: ignore[attr-defined]
+        return
+        yield  # pragma: no cover
+
+    mock_agent = MagicMock()
+    mock_agent.astream_events = capturing_stream
+
+    with (
+        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch("app.api.routes.chat.retrieve", new_callable=AsyncMock) as mock_retrieve,
+    ):
+        mock_retrieve.return_value = []
+        await client.post(
+            "/api/chat",
+            json={
+                "message": "explain this",
+                "session_id": "s2",
+                "mode": "code",
+                "context": {
+                    "current_file_path": "src/foo.py",
+                    "cursor_line": 5,
+                    "current_file_content": "def consume(): pass",
+                },
+            },
+        )
+
+    assert len(captured_content) == 1
+    assert "def consume(): pass" in captured_content[0]
+    assert "```" in captured_content[0]
+
+
+async def test_chat_route_leaves_message_unchanged_without_file_path(
+    client: AsyncClient,
+) -> None:
+    from unittest.mock import MagicMock, patch
+
+    captured_content: list[str] = []
+
+    async def capturing_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
+        input_dict = args[0]  # type: ignore[index]
+        for msg in input_dict["messages"]:  # type: ignore[attr-defined]
+            captured_content.append(msg.content)  # type: ignore[attr-defined]
+        return
+        yield  # pragma: no cover
+
+    mock_agent = MagicMock()
+    mock_agent.astream_events = capturing_stream
+
+    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+        await client.post(
+            "/api/chat",
+            json={"message": "original message", "session_id": "s3"},
+        )
+
+    assert len(captured_content) == 1
+    assert captured_content[0] == "original message"
+
+
+async def test_chat_route_calls_retrieve_in_code_mode_with_file_content(
+    client: AsyncClient,
+) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    mock_agent = MagicMock()
+    mock_agent.astream_events = _token_stream
+
+    with (
+        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch("app.api.routes.chat.retrieve", new_callable=AsyncMock) as mock_retrieve,
+    ):
+        mock_retrieve.return_value = []
+        await client.post(
+            "/api/chat",
+            json={
+                "message": "how does OCR work?",
+                "session_id": "s4",
+                "mode": "code",
+                "context": {
+                    "current_file_path": "src/foo.py",
+                    "cursor_line": 5,
+                    "current_file_content": "def ocr_process(): pass",
+                },
+            },
+        )
+
+    mock_retrieve.assert_called_once()
+    query_arg = mock_retrieve.call_args[0][0]
+    assert "how does OCR work?" in query_arg
+    assert "def ocr_process(): pass" in query_arg
+
+
+async def test_chat_route_does_not_call_retrieve_without_file_content(
+    client: AsyncClient,
+) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    mock_agent = MagicMock()
+    mock_agent.astream_events = _token_stream
+
+    with (
+        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch("app.api.routes.chat.retrieve", new_callable=AsyncMock) as mock_retrieve,
+    ):
+        await client.post(
+            "/api/chat",
+            json={"message": "hi", "session_id": "s5", "mode": "code"},
+        )
+
+    mock_retrieve.assert_not_called()
