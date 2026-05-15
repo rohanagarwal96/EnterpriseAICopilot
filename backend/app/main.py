@@ -2,12 +2,15 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+from copilotkit.integrations.fastapi import add_fastapi_endpoint
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.middleware.copilotkit_auth import CopilotKitAuthMiddleware
 from app.api.middleware.errors import register_error_handlers
 from app.api.middleware.logging import LoggingMiddleware
 from app.api.routes import admin, chat, docs_gen, health, nl_query
+from app.api.routes.copilotkit import sdk
 from app.config import get_settings
 
 
@@ -32,6 +35,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(LoggingMiddleware)
+    app.add_middleware(CopilotKitAuthMiddleware)
 
     app.include_router(health.router)
     app.include_router(chat.router, prefix="/api")
@@ -40,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(admin.router, prefix="/api")
 
     register_error_handlers(app)
+    add_fastapi_endpoint(app, sdk, "/api/copilotkit")
     return app
 
 
