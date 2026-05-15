@@ -3,10 +3,10 @@ import re
 import time
 from collections import deque
 from datetime import UTC, datetime
-from typing import Any
 
 import structlog
 from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.outputs import LLMResult
 from pydantic import BaseModel
 
 EMAIL_PATTERN = re.compile(
@@ -66,12 +66,12 @@ class AuditCallbackHandler(BaseCallbackHandler):
         self._logger = structlog.get_logger()
 
     def on_llm_start(
-        self, serialized: dict[str, Any], prompts: list[str], **kwargs: Any
+        self, serialized: dict[str, object], prompts: list[str], **kwargs: object
     ) -> None:
         """Record LLM start time — prompt content intentionally NOT logged."""
         self._llm_start = time.time()
 
-    def on_llm_end(self, response: Any, **kwargs: Any) -> None:
+    def on_llm_end(self, response: LLMResult, **kwargs: object) -> None:
         """Log an llm_call event with token counts and latency."""
         usage = (response.llm_output or {}).get("token_usage", {})
         event = AuditEvent(
@@ -89,23 +89,24 @@ class AuditCallbackHandler(BaseCallbackHandler):
 
     def on_tool_start(
         self,
-        serialized: dict[str, Any],
+        serialized: dict[str, object],
         input_str: str,
-        **kwargs: Any,
+        **kwargs: object,
     ) -> None:
         """Log a tool_invoke event — tool input intentionally NOT logged."""
+        name = serialized.get("name")
         event = AuditEvent(
             timestamp=datetime.now(UTC).isoformat(),
             session_id=self.session_id,
             user_id=self.user_id,
             event_type="tool_invoke",
             spec_context=self.spec_context,
-            tool_name=serialized.get("name"),
+            tool_name=str(name) if name is not None else None,
         )
         self._logger.info("audit", **event.model_dump())
         _audit_log.append(event)
 
-    def on_tool_end(self, output: Any, **kwargs: Any) -> None:
+    def on_tool_end(self, output: object, **kwargs: object) -> None:
         """Log a tool_result event — output content scrubbed and NOT logged."""
         _ = scrub_pii(str(output))  # scrub available for future use
         event = AuditEvent(
@@ -118,7 +119,7 @@ class AuditCallbackHandler(BaseCallbackHandler):
         self._logger.info("audit", **event.model_dump())
         _audit_log.append(event)
 
-    def on_chain_error(self, error: BaseException, **kwargs: Any) -> None:
+    def on_chain_error(self, error: BaseException, **kwargs: object) -> None:
         """Log an error event with scrubbed error message."""
         event = AuditEvent(
             timestamp=datetime.now(UTC).isoformat(),

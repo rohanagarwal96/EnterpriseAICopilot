@@ -28,7 +28,7 @@ async def nl_query(
         "configurable": {"thread_id": request.session_id},
         "callbacks": [audit_cb],
     }
-    result = await agent.ainvoke(  # type: ignore[call-overload]
+    result = await agent.ainvoke(
         {"messages": [HumanMessage(content=request.question)]},
         config=config,
     )
