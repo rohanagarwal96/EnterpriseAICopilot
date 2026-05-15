@@ -1,4 +1,6 @@
 """Helper to build the documentation generation agent prompt."""
+from typing import Literal
+
 from app.models.docs import DocGenerationRequest
 
 
@@ -24,7 +26,7 @@ def build_doc_prompt(request: DocGenerationRequest) -> str:
     return "\n".join(parts)
 
 
-def _format_instructions(fmt: str) -> str:
+def _format_instructions(fmt: Literal["docstring", "markdown", "confluence"]) -> str:
     """Return format-specific output instructions for the documentation generation prompt."""
     if fmt == "docstring":
         return 'Wrap output in triple-quotes ("""). Follow Google docstring style.'

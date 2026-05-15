@@ -96,6 +96,19 @@ def test_build_doc_prompt_markdown_format_instructs_sections() -> None:
     assert "## Parameters" in result
 
 
+def test_build_doc_prompt_confluence_format_instructs_markdown_output() -> None:
+    from app.agent.doc_prompt import build_doc_prompt
+    from app.models.docs import DocGenerationRequest
+
+    req = DocGenerationRequest(
+        source_code="def foo(): pass",
+        format="confluence",
+        session_id="s1",
+    )
+    result = build_doc_prompt(req)
+    assert "Markdown" in result or "confluence" in result.lower()
+
+
 # ---------------------------------------------------------------------------
 # Confluence converter tests
 # ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 """Documentation generation endpoint."""
 from typing import Any, cast
 
+import structlog
 from fastapi import APIRouter
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
@@ -12,6 +13,7 @@ from app.models.auth import UserContext
 from app.models.docs import DocGenerationRequest
 from app.utils.md_to_confluence import convert as md_to_confluence
 
+logger = structlog.get_logger()
 router = APIRouter(tags=["docs"])
 
 
@@ -38,6 +40,8 @@ async def generate_docs(
         "",
     )
     documentation: str = raw_content if isinstance(raw_content, str) else ""
+    if not documentation:
+        logger.warning("docs_generation_empty_result", session_id=request.session_id)
     if request.format == "confluence":
         documentation = md_to_confluence(documentation)
     return {"documentation": documentation}
