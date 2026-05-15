@@ -1,11 +1,12 @@
 import { useCopilotAction, useCopilotReadable } from '@copilotkit/react-core';
 import type { JSX } from 'react';
 import { useState } from 'react';
+import { useSessionId } from '../../hooks/useSessionId';
 import { streamChat } from '../../lib/api/streamChat';
 import { AttributionTag, extractAttributions } from './AttributionTag';
 
 export function CodeEditorPanel(): JSX.Element {
-  const [sessionId] = useState<string>(() => crypto.randomUUID());
+  const sessionId = useSessionId();
 
   const [filePath, setFilePath] = useState<string>('');
   const [code, setCode] = useState<string>('');

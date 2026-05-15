@@ -1,0 +1,1 @@
+export { DocGeneratorPanel } from './DocGeneratorPanel';

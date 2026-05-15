@@ -2,6 +2,7 @@ import { CopilotSidebar } from '@copilotkit/react-ui';
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { CodeEditorPanel } from './components/code-editor';
+import { DocGeneratorPanel } from './components/doc-generator';
 
 type Tab = 'code' | 'docs' | 'query';
 
@@ -39,9 +40,7 @@ export default function App(): JSX.Element {
         </nav>
         <div className="flex-1 overflow-auto">
           {activeTab === 'code' && <CodeEditorPanel />}
-          {activeTab === 'docs' && (
-            <div className="p-4 text-sm text-gray-400">Doc Generator coming soon (SPEC-24)</div>
-          )}
+          {activeTab === 'docs' && <DocGeneratorPanel />}
           {activeTab === 'query' && (
             <div className="p-4 text-sm text-gray-400">NL Query coming soon (SPEC-25)</div>
           )}

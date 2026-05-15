@@ -16,6 +16,10 @@ vi.mock('../components/code-editor', () => ({
   CodeEditorPanel: (): JSX.Element => <div data-testid="code-editor-panel" />,
 }));
 
+vi.mock('../components/doc-generator', () => ({
+  DocGeneratorPanel: (): JSX.Element => <div data-testid="doc-generator-panel" />,
+}));
+
 describe('App', (): void => {
   it('renders without crashing', (): void => {
     render(<App />);
@@ -43,11 +47,11 @@ describe('App', (): void => {
     expect(screen.getByRole('button', { name: 'NL Query' })).toBeInTheDocument();
   });
 
-  it('switches to Doc Generator placeholder on tab click', async (): Promise<void> => {
+  it('switches to Doc Generator panel on tab click', async (): Promise<void> => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Doc Generator' }));
-    expect(screen.getByText(/Doc Generator coming soon/)).toBeInTheDocument();
+    expect(screen.getByTestId('doc-generator-panel')).toBeInTheDocument();
     expect(screen.queryByTestId('code-editor-panel')).not.toBeInTheDocument();
   });
 
