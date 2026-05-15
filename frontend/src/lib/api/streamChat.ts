@@ -3,9 +3,9 @@ export interface ChatPayload {
   session_id: string;
   mode: 'default' | 'code' | 'docs' | 'query';
   context?: {
-    current_file_path: string;
-    current_file_content: string;
-    cursor_line: number;
+    current_file_path?: string;
+    current_file_content?: string;
+    cursor_line?: number;
   };
 }
 
@@ -37,33 +37,37 @@ export async function streamChat(
   const decoder = new TextDecoder();
   let buffer = '';
 
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
 
-    for (const line of lines) {
-      if (!line.startsWith('data: ')) continue;
-      const text = line.slice(6); // strip 'data: '
-      if (!text || text === '[DONE]') continue;
-      if (text.startsWith('[ERROR]')) {
-        throw new Error(text.slice('[ERROR]'.length).trim() || 'Stream error from server');
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const text = line.slice(6);
+        if (!text || text === '[DONE]') continue;
+        if (text.startsWith('[ERROR]')) {
+          throw new Error(text.slice('[ERROR]'.length).trim() || 'Stream error from server');
+        }
+        onChunk(text);
       }
-      onChunk(text);
     }
-  }
 
-  if (buffer.startsWith('data: ')) {
-    const text = buffer.slice(6);
-    if (!text || text === '[DONE]') {
-      // nothing
-    } else if (text.startsWith('[ERROR]')) {
-      throw new Error(text.slice('[ERROR]'.length).trim() || 'Stream error from server');
-    } else {
-      onChunk(text);
+    if (buffer.startsWith('data: ')) {
+      const text = buffer.slice(6);
+      if (!text || text === '[DONE]') {
+        // nothing
+      } else if (text.startsWith('[ERROR]')) {
+        throw new Error(text.slice('[ERROR]'.length).trim() || 'Stream error from server');
+      } else {
+        onChunk(text);
+      }
     }
+  } finally {
+    reader.releaseLock();
   }
 }

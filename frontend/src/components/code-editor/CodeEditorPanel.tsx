@@ -1,11 +1,11 @@
 import { useCopilotAction, useCopilotReadable } from '@copilotkit/react-core';
 import type { JSX } from 'react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { streamChat } from '../../lib/api/streamChat';
 import { AttributionTag, extractAttributions } from './AttributionTag';
 
 export function CodeEditorPanel(): JSX.Element {
-  const sessionId = useRef<string>(crypto.randomUUID());
+  const [sessionId] = useState<string>(() => crypto.randomUUID());
 
   const [filePath, setFilePath] = useState<string>('');
   const [code, setCode] = useState<string>('');
@@ -38,7 +38,7 @@ export function CodeEditorPanel(): JSX.Element {
       await streamChat(
         {
           message: `Review this code and suggest improvements:\n\n${code}`,
-          session_id: sessionId.current,
+          session_id: sessionId,
           mode: 'code',
           context: {
             current_file_path: filePath,

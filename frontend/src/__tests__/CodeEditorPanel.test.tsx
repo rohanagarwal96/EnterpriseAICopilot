@@ -86,4 +86,15 @@ describe('CodeEditorPanel', (): void => {
       expect(screen.getByText('src/foo.py:10')).toBeInTheDocument();
     });
   });
+
+  it('shows error message when streamChat rejects', async (): Promise<void> => {
+    const user = userEvent.setup();
+    (streamChat as Mock).mockRejectedValue(new Error('Network error'));
+    render(<CodeEditorPanel />);
+    await user.type(screen.getByPlaceholderText(/paste code here/i), 'def foo(): pass');
+    await user.click(screen.getByRole('button', { name: /get suggestions/i }));
+    await waitFor((): void => {
+      expect(screen.getByText('Network error')).toBeInTheDocument();
+    });
+  });
 });
