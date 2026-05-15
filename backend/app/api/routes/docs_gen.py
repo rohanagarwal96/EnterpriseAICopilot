@@ -1,6 +1,9 @@
 """Documentation generation endpoint."""
+from typing import Any, cast
+
 from fastapi import APIRouter
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.runnables import RunnableConfig
 
 from app.agent.core import build_agent
 from app.agent.doc_prompt import build_doc_prompt
@@ -24,19 +27,17 @@ async def generate_docs(
         user_scopes=user.scopes,
         mode="docs",
     )
-    config = {"configurable": {"thread_id": request.session_id}}
-    result = await agent.ainvoke(
+    config: RunnableConfig = {"configurable": {"thread_id": request.session_id}}
+    raw_result: Any = await agent.ainvoke(
         {"messages": [HumanMessage(content=build_doc_prompt(request))]},
         config=config,
     )
-    documentation = next(
-        (
-            m.content
-            for m in reversed(result["messages"])
-            if isinstance(m, AIMessage)
-        ),
+    messages = cast(list[BaseMessage], raw_result["messages"])
+    raw_content = next(
+        (m.content for m in reversed(messages) if isinstance(m, AIMessage)),
         "",
     )
+    documentation: str = raw_content if isinstance(raw_content, str) else ""
     if request.format == "confluence":
         documentation = md_to_confluence(documentation)
     return {"documentation": documentation}
