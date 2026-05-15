@@ -62,6 +62,32 @@ def _auto_mock_init_memory(request: pytest.FixtureRequest, monkeypatch: pytest.M
         mem_module._saver = MagicMock(name="AsyncRedisSaver-stub")
 
 
+@pytest.fixture(autouse=True)
+def _auto_mock_response_cache(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prevent response_cache_get/set from touching Redis in unit tests.
+
+    Patches the names as imported into app.api.routes.chat so that tests which
+    do not explicitly mock the cache functions still see a no-op cache miss.
+
+    Tests that use their own patch() context manager for response_cache_get
+    will shadow this fixture within their test body (patch runs inside the
+    monkeypatch baseline).
+
+    Skipped for integration tests so they can exercise the real Redis path.
+    """
+    if request.node.get_closest_marker("integration"):
+        return
+
+    try:
+        import app.api.routes.chat as chat_module
+
+        monkeypatch.setattr(chat_module, "response_cache_get", AsyncMock(return_value=None))
+        monkeypatch.setattr(chat_module, "response_cache_set", AsyncMock())
+    except (ImportError, AttributeError):
+        # Module not yet loaded or attribute not present — skip silently.
+        pass
+
+
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",

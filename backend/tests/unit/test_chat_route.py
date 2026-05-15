@@ -92,3 +92,63 @@ async def test_chat_agent_error_yields_error_then_done(client: AsyncClient) -> N
         )
     assert "data: [ERROR]" in response.text
     assert "data: [DONE]" in response.text
+
+
+async def test_chat_returns_cached_response_without_calling_build_agent(
+    client: AsyncClient,
+) -> None:
+    """On cache hit, response comes from Redis; build_agent must NOT be called."""
+    from unittest.mock import AsyncMock, patch
+
+    with (
+        patch(
+            "app.api.routes.chat.response_cache_get",
+            new_callable=AsyncMock,
+            return_value="Hello from cache",
+        ),
+        patch("app.api.routes.chat.build_agent") as mock_build,
+    ):
+        response = await client.post(
+            "/api/chat",
+            json={"message": "hello", "session_id": "s1"},
+        )
+
+    assert response.status_code == 200
+    assert "Hello from cache" in response.text
+    mock_build.assert_not_called()
+
+
+async def test_chat_does_not_check_cache_when_no_cache_is_true(
+    client: AsyncClient,
+) -> None:
+    """When no_cache=True, response_cache_get must NOT be called."""
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    async def _empty_stream(*_args: object, **_kwargs: object):  # type: ignore[misc]
+        return
+        yield  # noqa: unreachable
+
+    mock_agent = MagicMock()
+    mock_agent.astream_events = _empty_stream
+
+    with (
+        patch(
+            "app.api.routes.chat.response_cache_get",
+            new_callable=AsyncMock,
+        ) as mock_get,
+        patch(
+            "app.api.routes.chat.response_cache_set",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "app.api.routes.chat.build_agent",
+            return_value=(mock_agent, MagicMock()),
+        ),
+    ):
+        response = await client.post(
+            "/api/chat",
+            json={"message": "hello", "session_id": "s1", "no_cache": True},
+        )
+
+    assert response.status_code == 200
+    mock_get.assert_not_called()

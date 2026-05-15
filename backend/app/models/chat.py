@@ -24,3 +24,4 @@ class ChatRequest(BaseModel):
     session_id: str
     mode: Literal["default", "code", "docs", "query"] = "default"
     context: FileContext | None = None
+    no_cache: bool = False
