@@ -42,9 +42,11 @@ def create_app() -> FastAPI:
     app.include_router(docs_gen.router, prefix="/api")
     app.include_router(nl_query.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
+    # Register CopilotKit routes before error handlers so the routing
+    # tree is fully built before Starlette 1.0 compiles the middleware stack.
+    add_fastapi_endpoint(app, sdk, "/api/copilotkit")
 
     register_error_handlers(app)
-    add_fastapi_endpoint(app, sdk, "/api/copilotkit")
     return app
 
 
