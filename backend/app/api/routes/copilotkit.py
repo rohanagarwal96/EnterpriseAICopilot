@@ -5,8 +5,6 @@ from uuid import uuid4
 import structlog
 from copilotkit import CopilotKitRemoteEndpoint, LangGraphAGUIAgent
 from jose import JWTError, jwt
-from langgraph.graph import END, START, MessagesState, StateGraph
-from langgraph.graph.state import CompiledStateGraph
 
 from app.agent.core import build_agent
 from app.config import get_settings
@@ -30,29 +28,14 @@ class _Agent(LangGraphAGUIAgent):
         }
 
 
-def _passthrough(state: MessagesState) -> MessagesState:
-    return state
-
-
-# Minimal compiled graph used for info-only requests.  CopilotKitRemoteEndpoint
-# only needs the agent *name* when answering GET /api/copilotkit/ — the real
-# agent is built on execution requests.  LangGraph requires at least one edge
-# from START, so we include a no-op passthrough node.
-_stub_builder: StateGraph = StateGraph(MessagesState)
-_stub_builder.add_node("pass", _passthrough)
-_stub_builder.add_edge(START, "pass")
-_stub_builder.add_edge("pass", END)
-_INFO_STUB_GRAPH: CompiledStateGraph = _stub_builder.compile()  # type: ignore[type-arg]
-
-
-def _is_execution_request(context: dict[str, Any]) -> bool:
-    """Return True when CopilotKit is about to run the agent (not just list it)."""
-    # Execution requests carry a thread_id supplied by the CopilotKit frontend.
-    return bool(context.get("thread_id") or context.get("threadId"))
-
-
 def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
-    """Build a per-request LangGraph agent using the JWT from request headers."""
+    """Build a per-request LangGraph agent using the JWT from request headers.
+
+    CopilotKit calls this factory for both /info (GET) and /agent/… (POST) requests.
+    We always build the real agent — build_agent() is cheap (no LLM calls) and
+    the agent must be named "default" because CopilotKit's useAgent hook uses
+    DEFAULT_AGENT_ID = "default" when no agent prop is set on <CopilotKit>.
+    """
     headers: dict[str, str] = context.get("headers", {})
     auth_header = headers.get("authorization", "")
     if not auth_header.lower().startswith("bearer "):
@@ -71,14 +54,8 @@ def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
         scopes_raw.split(",") if isinstance(scopes_raw, str) else list(scopes_raw)
     )
 
-    # Info requests only need the agent name — skip the expensive LLM build.
-    if not _is_execution_request(context):
-        logger.info("copilotkit_agent_info", user_id=user_id)
-        return [_Agent(name="copilot", graph=_INFO_STUB_GRAPH)]
-
     logger.info("copilotkit_agent_factory", user_id=user_id, scopes=scopes)
 
-    agent: CompiledStateGraph  # type: ignore[type-arg]
     try:
         agent, _ = build_agent(
             session_id=str(uuid4()),
@@ -88,15 +65,16 @@ def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
             user_id=user_id,
         )
     except Exception as exc:
-        # logger.exception is avoided here: structlog 25.x passes
-        # locals_hide_dunder=True to traceback.TracebackException, which
-        # requires Python 3.13+ and crashes on 3.12.
+        # logger.exception crashes Python 3.12 (structlog 25.x passes
+        # locals_hide_dunder=True which requires Python 3.13+).
         logger.error(
             "copilotkit_build_agent_failed", user_id=user_id, error=str(exc)
         )
         raise ValueError("Failed to build agent") from exc
 
-    return [_Agent(name="copilot", graph=agent)]
+    # Agent must be named "default" — CopilotKit's useAgent hook resolves
+    # DEFAULT_AGENT_ID = "default" when no agent prop is set on <CopilotKit>.
+    return [_Agent(name="default", graph=agent)]
 
 
 sdk = CopilotKitRemoteEndpoint(
