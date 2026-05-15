@@ -83,10 +83,9 @@ async def test_unhandled_exception_returns_500_with_correct_shape() -> None:
     assert "unexpected" in body["message"].lower()
 
 
-async def test_docs_generate_stub_returns_501(client: AsyncClient) -> None:
+async def test_docs_generate_requires_auth(client: AsyncClient) -> None:
     response = await client.post("/api/docs/generate", json={})
-    assert response.status_code == 501
-    assert response.json()["error"] == "not_implemented"
+    assert response.status_code == 401
 
 
 async def test_query_stub_returns_501(client: AsyncClient) -> None:

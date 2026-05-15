@@ -1,7 +1,8 @@
 """Tests for SPEC-14: Automated Documentation Generation."""
-from collections.abc import AsyncGenerator  # noqa: F401
+from collections.abc import AsyncGenerator
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
 # ---------------------------------------------------------------------------
@@ -112,3 +113,124 @@ def test_md_to_confluence_returns_empty_string_for_empty_input() -> None:
 
     result = convert("")
     assert result == ""
+
+
+# ---------------------------------------------------------------------------
+# POST /api/docs/generate route tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+async def client() -> AsyncGenerator[AsyncClient, None]:  # type: ignore[misc]
+    from app.api.middleware.auth import get_current_user
+    from app.main import app
+    from app.models.auth import UserContext
+
+    def _stub_user() -> UserContext:
+        return UserContext(
+            user_id="test-user",
+            scopes=["codebase:read", "confluence:read", "jira:read"],
+            raw_token="test-token",
+        )
+
+    app.dependency_overrides[get_current_user] = _stub_user
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+async def test_docs_generate_returns_documentation(client: AsyncClient) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from langchain_core.messages import AIMessage
+
+    mock_agent = MagicMock()
+    mock_agent.ainvoke = AsyncMock(
+        return_value={"messages": [AIMessage(content='"""Sample docstring."""')]}
+    )
+
+    with patch("app.api.routes.docs_gen.build_agent", return_value=mock_agent):
+        response = await client.post(
+            "/api/docs/generate",
+            json={"file_path": "src/foo.py", "session_id": "s1"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["documentation"] == '"""Sample docstring."""'
+
+
+async def test_docs_generate_missing_file_and_source_returns_422(
+    client: AsyncClient,
+) -> None:
+    response = await client.post(
+        "/api/docs/generate",
+        json={"session_id": "s1"},
+    )
+    assert response.status_code == 422
+
+
+async def test_docs_generate_without_auth_returns_401() -> None:
+    from app.main import app
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as unauthenticated:
+        response = await unauthenticated.post(
+            "/api/docs/generate",
+            json={"file_path": "src/foo.py", "session_id": "s1"},
+        )
+    assert response.status_code == 401
+
+
+async def test_docs_generate_confluence_format_converts_markdown(
+    client: AsyncClient,
+) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from langchain_core.messages import AIMessage
+
+    mock_agent = MagicMock()
+    mock_agent.ainvoke = AsyncMock(
+        return_value={"messages": [AIMessage(content="# Title\n\nBody.")]}
+    )
+
+    with (
+        patch("app.api.routes.docs_gen.build_agent", return_value=mock_agent),
+        patch(
+            "app.api.routes.docs_gen.md_to_confluence",
+            return_value="<h1>Title</h1>",
+        ) as mock_convert,
+    ):
+        response = await client.post(
+            "/api/docs/generate",
+            json={
+                "file_path": "src/foo.py",
+                "session_id": "s1",
+                "format": "confluence",
+            },
+        )
+
+    mock_convert.assert_called_once_with("# Title\n\nBody.")
+    assert response.json()["documentation"] == "<h1>Title</h1>"
+
+
+async def test_docs_generate_uses_docs_mode(client: AsyncClient) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from langchain_core.messages import AIMessage
+
+    mock_agent = MagicMock()
+    mock_agent.ainvoke = AsyncMock(
+        return_value={"messages": [AIMessage(content="docs output")]}
+    )
+
+    with patch(
+        "app.api.routes.docs_gen.build_agent", return_value=mock_agent
+    ) as mock_build:
+        await client.post(
+            "/api/docs/generate",
+            json={"file_path": "src/foo.py", "session_id": "s2"},
+        )
+
+    _, kwargs = mock_build.call_args
+    assert kwargs["mode"] == "docs"
