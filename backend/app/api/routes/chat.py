@@ -1,6 +1,7 @@
 """Chat endpoint — streaming SSE response from LangChain agent."""
 from collections.abc import AsyncGenerator
 
+import structlog
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
@@ -11,6 +12,8 @@ from app.api.deps import CurrentUser
 from app.models.auth import UserContext
 from app.models.chat import ChatRequest
 from app.rag.retriever import retrieve
+
+logger = structlog.get_logger()
 
 router = APIRouter(tags=["chat"])
 
@@ -38,7 +41,10 @@ async def chat(
         # Note: the agent's search_codebase tool routes through the MCP server
         # and queries Qdrant directly — it does NOT share this cache path.
         # This pre-warm benefits future direct-RAG calls, not the agent tool.
-        await retrieve(retrieval_query, scopes=user.scopes)
+        try:
+            await retrieve(retrieval_query, scopes=user.scopes)
+        except Exception:  # noqa: BLE001
+            logger.warning("rag_prewarm_failed", query_len=len(retrieval_query))
 
     agent = build_agent(
         request.session_id,

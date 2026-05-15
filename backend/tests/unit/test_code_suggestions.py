@@ -320,3 +320,38 @@ async def test_chat_route_does_not_call_retrieve_without_file_content(
         )
 
     mock_retrieve.assert_not_called()
+
+
+async def test_chat_route_request_succeeds_when_retrieve_raises(
+    client: AsyncClient,
+) -> None:
+    """Pre-warm failure must not crash the request."""
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    mock_agent = MagicMock()
+    mock_agent.astream_events = _token_stream
+
+    with (
+        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch(
+            "app.api.routes.chat.retrieve",
+            new_callable=AsyncMock,
+            side_effect=RuntimeError("qdrant down"),
+        ),
+    ):
+        response = await client.post(
+            "/api/chat",
+            json={
+                "message": "how does OCR work?",
+                "session_id": "s6",
+                "mode": "code",
+                "context": {
+                    "current_file_path": "src/foo.py",
+                    "cursor_line": 5,
+                    "current_file_content": "def ocr_process(): pass",
+                },
+            },
+        )
+
+    assert response.status_code == 200
+    assert "data: [DONE]" in response.text
