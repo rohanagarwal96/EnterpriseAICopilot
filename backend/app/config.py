@@ -41,7 +41,13 @@ class Settings(BaseSettings):
     atlassian_api_token: str = ""
     jira_project_key: str = "SCRUM"
     confluence_space_key: str = "SCRUM"
-    cors_origins: list[str] = ["http://localhost:3000"]
+    # Covers CRA (3000), Vite default (5173) and Vite fallback (5174).
+    # Override via CORS_ORIGINS env var in production.
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:5174",
+    ]
 
     # Infrastructure
     qdrant_url: str = "http://localhost:6333"
