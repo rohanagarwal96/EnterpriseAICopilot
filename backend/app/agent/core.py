@@ -9,6 +9,7 @@ from app.agent.prompts import (
     DOC_GENERATION_PROMPT,
     NL_QUERY_PROMPT,
 )
+from app.agent.sql_tools import get_sql_tools
 from app.agent.tools import get_tools
 from app.llm import get_llm
 
@@ -28,9 +29,12 @@ def build_agent(
 ) -> CompiledStateGraph:  # type: ignore[type-arg]
     """Build a compiled LangGraph ReAct agent for the given session and user."""
     system_prompt = SYSTEM_PROMPTS.get(mode, DEFAULT_PROMPT)
+    tools = get_tools(user_token=user_token, user_scopes=user_scopes)
+    if mode == "query":
+        tools = tools + get_sql_tools()
     return create_react_agent(
         model=get_llm(streaming=True),
-        tools=get_tools(user_token=user_token, user_scopes=user_scopes),
+        tools=tools,
         checkpointer=get_memory(),
         prompt=system_prompt,
     )

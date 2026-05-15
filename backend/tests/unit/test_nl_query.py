@@ -101,3 +101,41 @@ def test_safe_tool_blocks_delete_without_calling_parent() -> None:
 
     mock_parent.assert_not_called()
     assert "ERROR" in result
+
+
+# ---------------------------------------------------------------------------
+# build_agent SQL tool injection tests
+# ---------------------------------------------------------------------------
+
+def test_build_agent_query_mode_calls_get_sql_tools() -> None:
+    from unittest.mock import patch
+
+    with (
+        patch("app.agent.core.get_llm"),
+        patch("app.agent.core.get_tools", return_value=[]),
+        patch("app.agent.core.get_memory"),
+        patch("app.agent.core.create_react_agent"),
+        patch("app.agent.core.get_sql_tools", return_value=[]) as mock_sql,
+    ):
+        from app.agent.core import build_agent
+
+        build_agent("s1", "tok", user_scopes=[], mode="query")
+
+    mock_sql.assert_called_once()
+
+
+def test_build_agent_default_mode_does_not_call_get_sql_tools() -> None:
+    from unittest.mock import patch
+
+    with (
+        patch("app.agent.core.get_llm"),
+        patch("app.agent.core.get_tools", return_value=[]),
+        patch("app.agent.core.get_memory"),
+        patch("app.agent.core.create_react_agent"),
+        patch("app.agent.core.get_sql_tools") as mock_sql,
+    ):
+        from app.agent.core import build_agent
+
+        build_agent("s1", "tok", user_scopes=[], mode="default")
+
+    mock_sql.assert_not_called()
