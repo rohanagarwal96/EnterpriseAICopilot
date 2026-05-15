@@ -50,6 +50,7 @@ export default function App(): JSX.Element {
         defaultOpen={true}
         instructions="You are an AI copilot for developers working on paperless-ngx. You have access to the current code open in the editor."
         labels={{ title: 'Dev Copilot', placeholder: 'Ask about the codebase...' }}
+        useSingleEndpoint={false}
       />
     </div>
   );
