@@ -41,6 +41,19 @@ async def _copilotkit_rest_info(request: Request) -> JSONResponse:
         "sdkVersion": "rest-compat",
     })
 
+
+@copilotkit_info_router.get("/threads")
+async def _copilotkit_threads(request: Request) -> JSONResponse:
+    """Return an empty thread list.
+
+    JS Core 1.57.1 fetches GET /threads?agentId=... to populate the sidebar's
+    conversation history panel.  We don't persist threads server-side, so we
+    return an empty list.  The error is caught gracefully by the JS Core but
+    the CORS block (no response headers on the 404) prevents it from catching
+    cleanly, so we return a proper 200 instead.
+    """
+    return JSONResponse({"threads": [], "nextCursor": None})
+
 logger = structlog.get_logger()
 
 
