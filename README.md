@@ -45,7 +45,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ✅ Complete |
 | SPEC-19 | Audit Logging | spec/19-audit-logging | ✅ Complete |
 | SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ✅ Complete |
-| SPEC-21 | Query Response Cache | spec/21-query-cache | ⏳ Not Started |
+| SPEC-21 | Query Response Cache | spec/21-query-cache | ✅ Complete |
 | SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ⏳ Not Started |
 | SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ⏳ Not Started |
 | SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ⏳ Not Started |
@@ -271,3 +271,12 @@ bash scripts/pre-merge-check.sh
 - Added GET /api/admin/index-status (returns last run timestamp, counts, error)
 - Docker: celery-worker + celery-beat services with embeddings/ volume mount
 - Tests: 9 new unit tests (4 embed_cache + 3 celery_tasks + 2 index_status), 145 total passing
+
+### SPEC-21 — Query Response Cache (merged: 2026-05-15)
+- Added backend/app/cache/response_cache.py: make_response_key, response_cache_get/set, get_stats
+- Mode-based TTLs: code=30m, docs=60m, query=15m, default=30m; key includes scopes for isolation
+- Chat route: cache hit streams cached text as single SSE chunk; miss accumulates and caches on success
+- NL query route: cache hit returns answer dict; miss caches non-empty answers
+- ChatRequest.no_cache: bool = False — bypasses both read and write
+- Added GET /api/admin/cache-stats (hits, misses, writes, hit_rate)
+- Tests: 12 new unit tests, all passing
