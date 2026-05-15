@@ -43,7 +43,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ✅ Complete |
 | SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ✅ Complete |
 | SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ✅ Complete |
-| SPEC-19 | Audit Logging | spec/19-audit-logging | ⏳ Not Started |
+| SPEC-19 | Audit Logging | spec/19-audit-logging | ✅ Complete |
 | SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ⏳ Not Started |
 | SPEC-21 | Query Response Cache | spec/21-query-cache | ⏳ Not Started |
 | SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ⏳ Not Started |
@@ -255,3 +255,11 @@ bash scripts/pre-merge-check.sh
 - Replaced /api/query 501 stub: ainvoke in mode=query, extract last AIMessage
 - Tests: 14 unit tests + 2 integration tests
 - Phase 6 complete
+
+### SPEC-19 — Audit Logging (merged: 2026-05-15)
+- Added app/api/middleware/audit.py: AuditEvent, scrub_pii, _audit_log deque, AuditCallbackHandler
+- AuditCallbackHandler: logs llm_call/tool_invoke/tool_result/error; never logs prompt/completion content
+- build_agent now returns (agent, audit_cb) tuple; user_id param added
+- All three routes (chat, docs, query) wire audit callback via RunnableConfig callbacks
+- Added GET /api/admin/audit-log (auth-protected, returns last 100 events)
+- Tests: 10 new unit tests (8 callback + 2 endpoint), 136 total passing
