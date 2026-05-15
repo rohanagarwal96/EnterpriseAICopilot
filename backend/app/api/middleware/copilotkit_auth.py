@@ -21,9 +21,11 @@ class CopilotKitAuthMiddleware(BaseHTTPMiddleware):
         if not request.url.path.startswith("/api/copilotkit"):
             return await call_next(request)
 
-        # CORS preflights (OPTIONS) carry no credentials — let CORSMiddleware
-        # handle them before we validate the JWT.
-        if request.method == "OPTIONS":
+        # OPTIONS and GET requests carry no credentials in the JS Core's
+        # fetchRuntimeInfoAutoDetect / thread-store fetches.  GET routes
+        # (/info, /threads) return only metadata; actual execution is via POST
+        # and the _agents_factory still validates the JWT there.
+        if request.method in ("OPTIONS", "GET"):
             return await call_next(request)
 
         auth_header = request.headers.get("Authorization", "")
