@@ -12,7 +12,7 @@ const token = import.meta.env.VITE_DEV_JWT_TOKEN;
 function Root(): JSX.Element {
   return (
     <StrictMode>
-      <CopilotKit runtimeUrl={runtimeUrl} headers={{ Authorization: `Bearer ${token}` }}>
+      <CopilotKit runtimeUrl={runtimeUrl} agent="copilot" headers={{ Authorization: `Bearer ${token}` }}>
         <App />
       </CopilotKit>
     </StrictMode>

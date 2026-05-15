@@ -21,6 +21,11 @@ class CopilotKitAuthMiddleware(BaseHTTPMiddleware):
         if not request.url.path.startswith("/api/copilotkit"):
             return await call_next(request)
 
+        # CORS preflights (OPTIONS) carry no credentials — let CORSMiddleware
+        # handle them before we validate the JWT.
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         auth_header = request.headers.get("Authorization", "")
         if not auth_header.lower().startswith("bearer "):
             logger.warning("copilotkit_auth_missing_token", path=request.url.path)
