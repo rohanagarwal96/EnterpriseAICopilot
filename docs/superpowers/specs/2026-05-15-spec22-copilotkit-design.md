@@ -23,22 +23,22 @@ Browser
         └── VITE_API_BASE_URL   →  http://localhost:8000
 
 FastAPI backend (port 8000)
-  ├── JWT middleware  →  validates token, sets request.state.user
-  ├── UserContextMiddleware  →  sets _request_user ContextVar for /api/copilotkit
-  └── /api/copilotkit  (CopilotKit SDK endpoint)
-        └── copilotkit_agent_factory()
-              └── build_agent(session_id, user_token, user_scopes, ...)
-                    └── CompiledStateGraph (LangGraph ReAct agent)
+  └── POST /api/copilotkit
+        ├── CurrentUser dependency  →  validates JWT, raises 401 if invalid
+        ├── _request_user.set(user)  →  ContextVar set in route handler
+        └── sdk.handle(request)  →  CopilotKit SDK processes request
+              └── copilotkit_agent_factory()
+                    └── build_agent(session_id, user_token, user_scopes, ...)
+                          └── CompiledStateGraph (LangGraph ReAct agent)
 ```
 
 **Key decisions:**
-- JWT middleware fires on `/api/copilotkit` via the existing middleware chain — unauthenticated
-  requests get 401 before the factory is called.
-- User context flows from JWT middleware → `ContextVar` → factory at request time.
+- Auth uses `CurrentUser` FastAPI dependency (same as `/api/chat`) — no middleware change needed.
+  Unauthenticated requests get 401 before the factory is called.
+- User context flows: route handler sets `_request_user` ContextVar → factory reads it.
   `ContextVar` is asyncio-task-local; no cross-request leakage.
 - `build_agent()` returns `(CompiledStateGraph, AuditCallbackHandler)`. The factory returns
-  only the graph — `AuditCallbackHandler` is discarded for CopilotKit calls (CopilotKit manages
-  its own request lifecycle).
+  only the graph — `AuditCallbackHandler` is discarded for CopilotKit calls.
 - Frontend token is read from `VITE_DEV_JWT_TOKEN` env var at build time via `import.meta.env`.
   Token is never written to localStorage.
 
@@ -132,24 +132,38 @@ code must satisfy strict mode. `npm run typecheck` must pass with zero errors.
 
 ## Backend Route
 
+### Auth design note
+
+Auth is implemented as a FastAPI **dependency** (`get_current_user` / `CurrentUser = Depends(...)`),
+not as middleware. It never sets `request.state.user`. Therefore the CopilotKit route uses
+`CurrentUser` directly — the same pattern as `/api/chat`, `/api/docs/generate`, etc.
+
+No separate middleware is needed. No `UserContextMiddleware`.
+
 ### New file: `backend/app/api/routes/copilotkit.py`
 
 ```python
 from contextvars import ContextVar
 from uuid import uuid4
 
+from fastapi import APIRouter, Request
 from copilotkit import CopilotKitSDK, LangGraphAgent
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agent.core import build_agent
+from app.api.deps import CurrentUser
 from app.models.auth import UserContext
 
+router = APIRouter(tags=["copilotkit"])
+
+# asyncio-task-local; set in route handler before SDK processes the request
 _request_user: ContextVar[UserContext | None] = ContextVar("request_user", default=None)
 
 
 def copilotkit_agent_factory(**kwargs) -> CompiledStateGraph:
+    """Factory callable passed to LangGraphAgent. Called per-request by CopilotKit SDK."""
     user = _request_user.get()
-    assert user is not None, "UserContext not set — JWT middleware must run first"
+    assert user is not None, "UserContext not set — ensure CurrentUser dep runs first"
     agent, _ = build_agent(
         session_id=str(uuid4()),
         user_token=user.raw_token,
@@ -163,44 +177,32 @@ def copilotkit_agent_factory(**kwargs) -> CompiledStateGraph:
 sdk = CopilotKitSDK(agents=[
     LangGraphAgent(name="copilot", agent=copilotkit_agent_factory)
 ])
-```
-
-### New middleware: `backend/app/api/middleware/user_context.py`
-
-Sets the `_request_user` ContextVar after JWT middleware has validated the token and populated
-`request.state.user`:
-
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-
-from app.api.routes.copilotkit import _request_user
 
 
-class UserContextMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        user = getattr(request.state, "user", None)
-        if user is not None:
-            _request_user.set(user)
-        return await call_next(request)
+@router.post("/copilotkit")
+async def copilotkit_handler(
+    request: Request,
+    user: UserContext = CurrentUser,  # validates JWT, raises 401 if invalid
+):
+    """CopilotKit protocol endpoint. JWT-protected via CurrentUser dependency."""
+    _request_user.set(user)  # make user context available to copilotkit_agent_factory
+    # Note: verify the exact SDK method name against the installed copilotkit package.
+    # Likely: sdk.handle(request) or sdk.process_request(request).
+    # If sdk exposes neither, replace with add_fastapi_endpoint in main.py and use
+    # a JWTStateMiddleware that sets _request_user for /api/copilotkit requests.
+    return await sdk.handle(request)
 ```
 
 ### Changes to `backend/app/main.py`
 
-1. Import and register `UserContextMiddleware` (after JWT middleware).
-2. Import `sdk` from `copilotkit.py` and call `add_fastapi_endpoint(app, sdk, "/api/copilotkit")`
-   **after** all routers are registered so the middleware chain is fully initialized.
+1. Import `router` from `copilotkit.py` and include it with `/api` prefix (same as other routes).
+2. No `add_fastapi_endpoint` call and no new middleware needed.
 
 ```python
-from copilotkit.integrations.fastapi import add_fastapi_endpoint
-from app.api.middleware.user_context import UserContextMiddleware
-from app.api.routes.copilotkit import sdk
+from app.api.routes import admin, chat, copilotkit, docs_gen, health, nl_query
 
-# In create_app(), after existing middleware:
-app.add_middleware(UserContextMiddleware)
-
-# After include_router calls:
-add_fastapi_endpoint(app, sdk, "/api/copilotkit")
+# In create_app(), with existing include_router calls:
+app.include_router(copilotkit.router, prefix="/api")
 ```
 
 ### New Python dependency
@@ -293,10 +295,9 @@ the manual smoke test: open `http://localhost:3000`, type "hello", confirm strea
 
 **Backend (new):**
 - `backend/app/api/routes/copilotkit.py`
-- `backend/app/api/middleware/user_context.py`
 
 **Backend (modified):**
-- `backend/app/main.py` — register middleware + `add_fastapi_endpoint`
+- `backend/app/main.py` — include `copilotkit.router` with `/api` prefix
 - `backend/requirements.txt` — add `copilotkit`
 
 **Infrastructure (modified):**
