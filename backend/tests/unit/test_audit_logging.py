@@ -1,16 +1,17 @@
 """Tests for SPEC-19: Audit Logging — callback handler and PII scrubber."""
+from collections.abc import Generator
 from unittest.mock import MagicMock
 
 import pytest
 
 
 @pytest.fixture(autouse=True)
-def clear_audit_log() -> None:
+def clear_audit_log() -> Generator[None, None, None]:
     """Reset in-memory audit log before and after each test."""
     from app.api.middleware.audit import _audit_log
 
     _audit_log.clear()
-    yield  # type: ignore[misc]
+    yield
     _audit_log.clear()
 
 
