@@ -47,7 +47,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ✅ Complete |
 | SPEC-21 | Query Response Cache | spec/21-query-cache | ✅ Complete |
 | SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ✅ Complete |
-| SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ⏳ Not Started |
+| SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ✅ Complete |
 | SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ⏳ Not Started |
 | SPEC-25 | NL Query UI | spec/25-nl-query-ui | ⏳ Not Started |
 | SPEC-26 | Private VNet Deployment | spec/26-vnet-deployment | ⏳ Not Started |
@@ -289,3 +289,12 @@ bash scripts/pre-merge-check.sh
 - `CopilotKitAuthMiddleware` validates JWT on `/api/copilotkit/*` paths (early 401 rejection)
 - Frontend Dockerfile (Node 20 Alpine) + docker-compose `frontend` service added
 - Tests: 5 frontend unit tests; 5 new backend middleware tests; 170 backend unit tests passing
+
+### SPEC-23 — Inline Code Suggestion UI (merged: 2026-05-15)
+- 3-tab layout (Code Editor / Doc Generator / NL Query) in App.tsx
+- CodeEditorPanel: file path input + code textarea + Get Suggestions button
+- useCopilotReadable exposes editor state to CopilotKit sidebar chat
+- useCopilotAction("suggestCodeImprovement") handles sidebar-triggered suggestions
+- streamChat utility: native fetch + ReadableStream SSE parsing with error handling
+- AttributionTag: deduplicated file:line regex + blue badge component
+- Tests: 32 frontend unit tests passing
