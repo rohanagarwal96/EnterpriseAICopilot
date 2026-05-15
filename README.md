@@ -37,7 +37,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-10 | Codebase MCP Server | spec/10-codebase-mcp-server | ✅ Complete |
 | SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ✅ Complete |
 | SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ✅ Complete |
-| SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ⏳ Not Started |
+| SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ✅ Complete |
 | SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ⏳ Not Started |
 | SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
 | SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ✅ Complete |
@@ -228,3 +228,12 @@ bash scripts/pre-merge-check.sh
 - tools.py now imports MCPClient from mcp_client (ToolError and inline class removed)
 - Tests: 4 mcp_client unit tests + 5 tools scope-gating tests, all passing
 - Phase 5 complete
+
+### SPEC-13 — Context-Aware Code Suggestions (merged: 2026-05-14)
+- Added FileContext model (current_file_path, current_file_content truncated at 2000 chars, cursor_line)
+- Extended ChatRequest with mode (default/code/docs/query) and optional FileContext
+- Renamed SYSTEM_PROMPT → DEFAULT_PROMPT; added CODE_SUGGESTION_PROMPT (instructs search_codebase first, cite file paths)
+- Added placeholder DOC_GENERATION_PROMPT and NL_QUERY_PROMPT (replaced by SPEC-14/15)
+- Added SYSTEM_PROMPTS dict and mode param to build_agent; unknown modes fall back to DEFAULT_PROMPT
+- Chat route: prepends file path/cursor/content header to LLM message; pre-warms RAG cache in code mode
+- Tests: 16 unit tests + 2 integration tests
