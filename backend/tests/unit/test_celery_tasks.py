@@ -1,5 +1,6 @@
 """Tests for SPEC-20: index_codebase_incremental Celery task."""
 import json
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -24,7 +25,7 @@ def test_task_calls_run_indexer_with_embed_fn_and_settings() -> None:
         index_codebase_incremental()
 
     mock_run.assert_called_once_with(
-        repo_path="data/paperless-ngx",
+        repo_path=Path("data/paperless-ngx"),
         collection="codebase",
         qdrant_url="http://localhost:6333",
         full_reindex=False,

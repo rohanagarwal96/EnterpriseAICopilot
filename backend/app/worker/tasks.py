@@ -1,6 +1,7 @@
 """Celery tasks for scheduled background indexing."""
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import structlog
 
@@ -30,7 +31,7 @@ def index_codebase_incremental() -> None:
     }
     try:
         result = run_indexer(
-            repo_path=s.codebase_path,
+            repo_path=Path(s.codebase_path),
             collection="codebase",
             qdrant_url=s.qdrant_url,
             full_reindex=False,
