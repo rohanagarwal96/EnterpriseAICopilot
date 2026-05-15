@@ -5,10 +5,41 @@ from uuid import uuid4
 import structlog
 from copilotkit import CopilotKitRemoteEndpoint, LangGraphAGUIAgent
 from copilotkit.sdk import CopilotKitContext
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 from jose import JWTError, jwt
 
 from app.agent.core import build_agent
 from app.config import get_settings
+
+# ---------------------------------------------------------------------------
+# REST /info endpoint — must be registered before add_fastapi_endpoint's
+# catch-all so the JS Core detects REST transport and routes execution
+# requests to /agent/{name}/run instead of the single-endpoint path.
+# ---------------------------------------------------------------------------
+copilotkit_info_router = APIRouter()
+
+
+@copilotkit_info_router.get("/info")
+async def _copilotkit_rest_info(request: Request) -> JSONResponse:
+    """Return agent metadata in the dict format that JS Core 1.57.1 expects.
+
+    fetchRuntimeInfoAutoDetect() tries GET {runtimeUrl}/info first.  If this
+    returns 200, the JS Core switches to REST transport so execution requests
+    go to POST /agent/{name}/run — a path the Python SDK handles correctly.
+    In single-endpoint mode all requests land on POST / (the info handler)
+    so execution never runs.
+    """
+    return JSONResponse({
+        "agents": {
+            "default": {
+                "description": "",
+                "capabilities": {},
+            }
+        },
+        "actions": {},
+        "sdkVersion": "rest-compat",
+    })
 
 logger = structlog.get_logger()
 

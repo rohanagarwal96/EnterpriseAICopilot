@@ -10,7 +10,7 @@ from app.api.middleware.copilotkit_auth import CopilotKitAuthMiddleware
 from app.api.middleware.errors import register_error_handlers
 from app.api.middleware.logging import LoggingMiddleware
 from app.api.routes import admin, chat, docs_gen, health, nl_query
-from app.api.routes.copilotkit import sdk
+from app.api.routes.copilotkit import copilotkit_info_router, sdk
 from app.config import get_settings
 
 
@@ -42,8 +42,11 @@ def create_app() -> FastAPI:
     app.include_router(docs_gen.router, prefix="/api")
     app.include_router(nl_query.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
-    # Register CopilotKit routes before error handlers so the routing
-    # tree is fully built before Starlette 1.0 compiles the middleware stack.
+    # Explicit GET /info must be registered BEFORE add_fastapi_endpoint's
+    # catch-all /{path:path} so the JS Core detects REST transport (not
+    # single-endpoint), causing execution requests to go to the correct
+    # /agent/{name}/run sub-path instead of all landing on the info handler.
+    app.include_router(copilotkit_info_router, prefix="/api/copilotkit")
     add_fastapi_endpoint(app, sdk, "/api/copilotkit")
 
     register_error_handlers(app)
