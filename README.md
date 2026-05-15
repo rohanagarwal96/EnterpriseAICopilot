@@ -38,7 +38,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-11 | Confluence MCP Server | spec/11-confluence-mcp-server | ✅ Complete |
 | SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ✅ Complete |
 | SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ✅ Complete |
-| SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ⏳ Not Started |
+| SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ✅ Complete |
 | SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
 | SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ✅ Complete |
 | SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ✅ Complete |
@@ -237,3 +237,11 @@ bash scripts/pre-merge-check.sh
 - Added SYSTEM_PROMPTS dict and mode param to build_agent; unknown modes fall back to DEFAULT_PROMPT
 - Chat route: prepends file path/cursor/content header to LLM message; pre-warms RAG cache in code mode
 - Tests: 16 unit tests + 2 integration tests
+
+### SPEC-14 — Automated Documentation Generation (merged: 2026-05-14)
+- Added DocGenerationRequest model (file_path+symbol or source_code, format enum, model_validator)
+- Added DOC_GENERATION_PROMPT (instructs get_file first, search_codebase for related code)
+- Added build_doc_prompt helper + _format_instructions (docstring/markdown/confluence rules)
+- Added backend/app/utils/md_to_confluence.py (Confluence storage format converter)
+- Replaced /api/docs/generate 501 stub: ainvoke in mode=docs, extract last AIMessage, convert if confluence
+- Tests: 15 unit tests + 2 integration tests
