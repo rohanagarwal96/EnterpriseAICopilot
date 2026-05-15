@@ -62,4 +62,4 @@ def embed_batch_with_cache(texts: list[str]) -> list[list[float]]:
                 json.dumps(vectors[j]),
             )
 
-    return [v for v in results if v is not None]
+    return results  # type: ignore[return-value]
