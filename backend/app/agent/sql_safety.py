@@ -32,7 +32,7 @@ def is_safe_query(sql: str) -> bool:
         if keyword in sql_upper:
             return False
     for stmt in sqlparse.parse(sql.strip()):
-        if stmt.get_type() not in ("SELECT", None, "UNKNOWN"):
+        if stmt.get_type() not in ("SELECT", None, "UNKNOWN"):  # type: ignore[no-untyped-call]
             return False
     return True
 
@@ -42,9 +42,9 @@ class SafeQuerySQLDataBaseTool(QuerySQLDataBaseTool):
 
     # Override the db field to Any so tests can inject MagicMock without a real
     # SQLDatabase connection. In production, pass an actual SQLDatabase instance.
-    db: Any  # type: ignore[assignment]
+    db: Any
 
-    def _run(  # type: ignore[override]
+    def _run(
         self,
         query: str,
         run_manager: CallbackManagerForToolRun | None = None,
