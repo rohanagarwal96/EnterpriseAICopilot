@@ -17,6 +17,7 @@ structlog>=23.0
 sqlalchemy>=2.0
 asyncpg>=0.29
 redis>=5.0
+celery[redis]>=5.3
 httpx>=0.24
 qdrant-client>=1.9.0
 langgraph>=0.0.0

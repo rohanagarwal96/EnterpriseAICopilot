@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     redis_url: str = "redis://localhost:6379/0"
     database_url: str
+    codebase_path: str = "data/paperless-ngx"
 
     # MCP servers
     mcp_codebase_url: str = "http://mcp-codebase:8001"
