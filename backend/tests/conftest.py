@@ -87,6 +87,15 @@ def _auto_mock_response_cache(request: pytest.FixtureRequest, monkeypatch: pytes
         # Module not yet loaded or attribute not present — skip silently.
         pass
 
+    try:
+        import app.api.routes.nl_query as nl_query_module
+
+        monkeypatch.setattr(nl_query_module, "response_cache_get", AsyncMock(return_value=None))
+        monkeypatch.setattr(nl_query_module, "response_cache_set", AsyncMock())
+    except (ImportError, AttributeError):
+        # Module not yet loaded or attribute not present — skip silently.
+        pass
+
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(

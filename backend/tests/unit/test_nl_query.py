@@ -196,3 +196,27 @@ async def test_nl_query_without_auth_returns_401() -> None:
             json={"question": "how many?", "session_id": "s1"},
         )
     assert response.status_code == 401
+
+
+async def test_nl_query_returns_cached_answer_without_calling_build_agent(
+    client: AsyncClient,
+) -> None:
+    """On cache hit, answer comes from Redis; build_agent must NOT be called."""
+    from unittest.mock import AsyncMock, patch
+
+    with (
+        patch(
+            "app.api.routes.nl_query.response_cache_get",
+            new_callable=AsyncMock,
+            return_value="There are 42 documents.",
+        ),
+        patch("app.api.routes.nl_query.build_agent") as mock_build,
+    ):
+        response = await client.post(
+            "/api/query",
+            json={"question": "how many documents?", "session_id": "s1"},
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"answer": "There are 42 documents."}
+    mock_build.assert_not_called()

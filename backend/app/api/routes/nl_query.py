@@ -5,6 +5,7 @@ from langchain_core.runnables import RunnableConfig
 
 from app.agent.core import build_agent
 from app.api.deps import CurrentUser
+from app.cache.response_cache import make_response_key, response_cache_get, response_cache_set
 from app.models.auth import UserContext
 from app.models.query import QueryRequest
 
@@ -17,6 +18,12 @@ async def nl_query(
     user: UserContext = CurrentUser,
 ) -> dict[str, str]:
     """Execute a natural language database query and return formatted results."""
+    cache_key = make_response_key(request.question, user.scopes, "query")
+
+    cached = await response_cache_get(cache_key)
+    if cached:
+        return {"answer": cached}
+
     agent, audit_cb = build_agent(
         request.session_id,
         user_token=user.raw_token,
@@ -40,4 +47,6 @@ async def nl_query(
         ),
         "",
     )
+    if answer:
+        await response_cache_set(cache_key, answer, "query")
     return {"answer": answer}
