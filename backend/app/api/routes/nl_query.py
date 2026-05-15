@@ -23,7 +23,7 @@ async def nl_query(
         mode="query",
     )
     config = {"configurable": {"thread_id": request.session_id}}
-    result = await agent.ainvoke(
+    result = await agent.ainvoke(  # type: ignore[call-overload]
         {"messages": [HumanMessage(content=request.question)]},
         config=config,
     )

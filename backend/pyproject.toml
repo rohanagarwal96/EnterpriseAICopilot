@@ -29,9 +29,6 @@ ignore_missing_imports = true
 module = ["langchain_community.*", "sqlparse.*"]
 ignore_missing_imports = true
 
-[[tool.mypy.overrides]]
-module = ["app.agent.sql_safety", "app.api.routes.nl_query"]
-ignore_errors = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
