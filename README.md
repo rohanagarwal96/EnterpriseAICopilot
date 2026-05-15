@@ -48,7 +48,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-21 | Query Response Cache | spec/21-query-cache | ✅ Complete |
 | SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ✅ Complete |
 | SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ✅ Complete |
-| SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ⏳ Not Started |
+| SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ✅ Complete |
 | SPEC-25 | NL Query UI | spec/25-nl-query-ui | ⏳ Not Started |
 | SPEC-26 | Private VNet Deployment | spec/26-vnet-deployment | ⏳ Not Started |
 | SPEC-27 | Docker Production Compose | spec/27-docker-production | ⏳ Not Started |
@@ -298,3 +298,12 @@ bash scripts/pre-merge-check.sh
 - streamChat utility: native fetch + ReadableStream SSE parsing with error handling
 - AttributionTag: deduplicated file:line regex + blue badge component
 - Tests: 32 frontend unit tests passing
+
+### SPEC-24 — Documentation Generation UI (merged: 2026-05-15)
+- useSessionId hook extracted (shared by CodeEditorPanel and DocGeneratorPanel)
+- DocGeneratorPanel: file path, optional symbol, format selector (docstring/markdown/confluence)
+- POST /api/docs/generate via Axios apiClient (JSON response, not SSE)
+- react-markdown renders markdown output; pre block for docstring and confluence
+- Copy-to-clipboard with 2-second "Copied!" confirmation
+- Doc Generator tab now live in 3-tab layout (was placeholder)
+- Tests: 43 frontend unit tests passing
