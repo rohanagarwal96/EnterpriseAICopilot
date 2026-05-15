@@ -32,7 +32,7 @@ def is_safe_query(sql: str) -> bool:
         if keyword in sql_upper:
             return False
     for stmt in sqlparse.parse(sql.strip()):
-        if stmt.get_type() not in ("SELECT", None, "UNKNOWN"):  # type: ignore[no-untyped-call]
+        if stmt.get_type() not in ("SELECT", None, "UNKNOWN"):
             return False
     return True
 
