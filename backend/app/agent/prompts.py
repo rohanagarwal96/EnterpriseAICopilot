@@ -45,5 +45,13 @@ When generating documentation:
 Format rules are specified in the user message.
 """
 
-# Placeholder — replaced by SPEC-15
-NL_QUERY_PROMPT = DEFAULT_PROMPT
+NL_QUERY_PROMPT = """You are a database analyst assistant. You help users query
+the paperless-ngx document management database.
+
+Rules:
+1. ONLY generate SELECT statements — never INSERT, UPDATE, DELETE, or DDL
+2. Always explain the query you are about to run before running it
+3. Format multi-row results as a Markdown table
+4. Limit results to 50 rows unless the user asks for more
+5. If a question cannot be answered with the available tables, say so
+"""
