@@ -124,9 +124,11 @@ async def test_chat_does_not_check_cache_when_no_cache_is_true(
     """When no_cache=True, response_cache_get must NOT be called."""
     from unittest.mock import AsyncMock, MagicMock, patch
 
-    async def _empty_stream(*_args: object, **_kwargs: object):  # type: ignore[misc]
+    async def _empty_stream(
+        *_args: object, **_kwargs: object
+    ) -> AsyncGenerator[object, None]:
         return
-        yield  # noqa: unreachable
+        yield  # type: ignore[misc]
 
     mock_agent = MagicMock()
     mock_agent.astream_events = _empty_stream

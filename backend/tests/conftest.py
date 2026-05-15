@@ -63,7 +63,10 @@ def _auto_mock_init_memory(request: pytest.FixtureRequest, monkeypatch: pytest.M
 
 
 @pytest.fixture(autouse=True)
-def _auto_mock_response_cache(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+def _auto_mock_response_cache(
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Prevent response_cache_get/set from touching Redis in unit tests.
 
     Patches the names as imported into app.api.routes.chat so that tests which

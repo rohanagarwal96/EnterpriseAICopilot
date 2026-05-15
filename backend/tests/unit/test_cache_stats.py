@@ -1,6 +1,5 @@
 """Tests for SPEC-21: GET /api/admin/cache-stats endpoint."""
 from collections.abc import AsyncGenerator, Generator
-from unittest.mock import patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
