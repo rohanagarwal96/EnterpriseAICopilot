@@ -93,3 +93,22 @@ def test_build_doc_prompt_markdown_format_instructs_sections() -> None:
     )
     result = build_doc_prompt(req)
     assert "## Parameters" in result
+
+
+# ---------------------------------------------------------------------------
+# Confluence converter tests
+# ---------------------------------------------------------------------------
+
+def test_md_to_confluence_converts_heading() -> None:
+    from app.utils.md_to_confluence import convert
+
+    result = convert("# Hello World")
+    assert "Hello World" in result
+    assert "<" in result  # Confluence storage format contains XML/HTML tags
+
+
+def test_md_to_confluence_returns_empty_string_for_empty_input() -> None:
+    from app.utils.md_to_confluence import convert
+
+    result = convert("")
+    assert result == ""

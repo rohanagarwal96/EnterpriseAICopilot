@@ -21,3 +21,5 @@ httpx>=0.24
 qdrant-client>=1.9.0
 langgraph>=0.0.0
 langgraph-checkpoint-redis>=0.0.6
+md2cf>=2.3.0
+mistune==0.8.4
