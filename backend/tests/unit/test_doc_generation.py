@@ -126,7 +126,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:  # type: ignore[misc]
     from app.main import app
     from app.models.auth import UserContext
 
-    def _stub_user() -> UserContext:
+    async def _stub_user() -> UserContext:
         return UserContext(
             user_id="test-user",
             scopes=["codebase:read", "confluence:read", "jira:read"],
@@ -227,10 +227,11 @@ async def test_docs_generate_uses_docs_mode(client: AsyncClient) -> None:
     with patch(
         "app.api.routes.docs_gen.build_agent", return_value=mock_agent
     ) as mock_build:
-        await client.post(
+        response = await client.post(
             "/api/docs/generate",
             json={"file_path": "src/foo.py", "session_id": "s2"},
         )
 
+    assert response.status_code == 200
     _, kwargs = mock_build.call_args
     assert kwargs["mode"] == "docs"
