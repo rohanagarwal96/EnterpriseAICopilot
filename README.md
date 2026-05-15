@@ -44,7 +44,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ✅ Complete |
 | SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ✅ Complete |
 | SPEC-19 | Audit Logging | spec/19-audit-logging | ✅ Complete |
-| SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ⏳ Not Started |
+| SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ✅ Complete |
 | SPEC-21 | Query Response Cache | spec/21-query-cache | ⏳ Not Started |
 | SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ⏳ Not Started |
 | SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ⏳ Not Started |
@@ -263,3 +263,11 @@ bash scripts/pre-merge-check.sh
 - All three routes (chat, docs, query) wire audit callback via RunnableConfig callbacks
 - Added GET /api/admin/audit-log (auth-protected, returns last 100 events)
 - Tests: 10 new unit tests (8 callback + 2 endpoint), 136 total passing
+
+### SPEC-20 — Embedding Cache & Incremental Indexing (merged: 2026-05-15)
+- Added backend/app/rag/embed_cache.py: Redis-backed embedding cache (embed_batch_with_cache)
+- Added backend/app/worker/: Celery app + index_codebase_incremental task (30-min schedule)
+- embed_fn injection into run_indexer — embeddings/index_codebase.py unchanged
+- Added GET /api/admin/index-status (returns last run timestamp, counts, error)
+- Docker: celery-worker + celery-beat services with embeddings/ volume mount
+- Tests: 9 new unit tests (4 embed_cache + 3 celery_tasks + 2 index_status), 145 total passing
