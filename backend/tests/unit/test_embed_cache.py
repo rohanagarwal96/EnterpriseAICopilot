@@ -52,6 +52,7 @@ def test_cache_miss_calls_api_and_stores_result_in_redis() -> None:
 def test_partial_hit_only_embeds_uncached_texts() -> None:
     """Only cache-miss texts are sent to the embedding API."""
     from embeddings.utils import content_hash
+
     from app.rag.embed_cache import embed_batch_with_cache
 
     cached_vector = [0.1, 0.2, 0.3]

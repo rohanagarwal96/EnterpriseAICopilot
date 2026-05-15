@@ -4,16 +4,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import structlog
+from embeddings.index_codebase import run_indexer
 
 from app.config import get_settings
 from app.rag.embed_cache import embed_batch_with_cache, get_sync_redis
 from app.worker.celery_app import celery_app
-from embeddings.index_codebase import run_indexer
 
 logger = structlog.get_logger()
 
 
-@celery_app.task(name="app.worker.tasks.index_codebase_incremental")
+@celery_app.task(name="app.worker.tasks.index_codebase_incremental")  # type: ignore[untyped-decorator]
 def index_codebase_incremental() -> None:
     """Run incremental codebase index, using embedding cache for unchanged chunks.
 

@@ -2,18 +2,18 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import cast
 
 import redis
+from embeddings.utils import content_hash
 
 from app.config import get_settings
 from app.embeddings import get_embeddings
-from embeddings.utils import content_hash
 
-_sync_redis: redis.Redis[Any] | None = None
+_sync_redis: redis.Redis | None = None
 
 
-def get_sync_redis() -> redis.Redis[Any]:
+def get_sync_redis() -> redis.Redis:
     """Return module-level sync Redis client (lazy init).
 
     Uses a sync client because the Celery worker is synchronous.
@@ -45,8 +45,9 @@ def embed_batch_with_cache(texts: list[str]) -> list[list[float]]:
     miss_texts: list[str] = []
 
     for i, text in enumerate(texts):
-        cached = r.get(f"emb:{content_hash(text)}")
-        if cached:
+        raw = r.get(f"emb:{content_hash(text)}")
+        cached: bytes | None = cast(bytes | None, raw)
+        if cached is not None:
             results[i] = json.loads(cached)
         else:
             miss_indices.append(i)
