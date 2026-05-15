@@ -36,14 +36,20 @@ def _agents_factory(context: dict[str, Any]) -> list[LangGraphAGUIAgent]:
     logger.info("copilotkit_agent_factory", user_id=user_id, scopes=scopes)
 
     agent: CompiledStateGraph  # type: ignore[type-arg]
-    agent, _ = build_agent(
-        session_id=str(uuid4()),
-        user_token=token,
-        user_scopes=scopes,
-        mode="default",
-        user_id=user_id,
-    )
+    try:
+        agent, _ = build_agent(
+            session_id=str(uuid4()),
+            user_token=token,
+            user_scopes=scopes,
+            mode="default",
+            user_id=user_id,
+        )
+    except Exception as exc:
+        logger.exception("copilotkit_build_agent_failed", user_id=user_id)
+        raise ValueError("Failed to build agent") from exc
     return [LangGraphAGUIAgent(name="copilot", graph=agent)]
 
 
-sdk = CopilotKitRemoteEndpoint(agents=_agents_factory)
+sdk = CopilotKitRemoteEndpoint(
+    agents=_agents_factory  # type: ignore[arg-type]  # SDK stubs don't type callable agents
+)
