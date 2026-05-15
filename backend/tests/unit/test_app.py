@@ -88,7 +88,12 @@ async def test_docs_generate_requires_auth(client: AsyncClient) -> None:
     assert response.status_code == 401
 
 
-async def test_query_stub_returns_501(client: AsyncClient) -> None:
-    response = await client.post("/api/query", json={})
-    assert response.status_code == 501
-    assert response.json()["error"] == "not_implemented"
+async def test_nl_query_requires_auth() -> None:
+    from httpx import ASGITransport, AsyncClient
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/api/query",
+            json={"question": "hi", "session_id": "s1"},
+        )
+    assert response.status_code == 401

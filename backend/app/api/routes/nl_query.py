@@ -1,14 +1,38 @@
-"""Natural language query endpoint stub — implemented in SPEC-15."""
+"""Natural language database query endpoint."""
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from langchain_core.messages import AIMessage, HumanMessage
+
+from app.agent.core import build_agent
+from app.api.deps import CurrentUser
+from app.models.auth import UserContext
+from app.models.query import QueryRequest
 
 router = APIRouter(tags=["query"])
 
 
 @router.post("/query")
-async def nl_query() -> JSONResponse:
-    """Stub returning 501 until SPEC-15."""
-    return JSONResponse(
-        {"error": "not_implemented", "implemented_in": "SPEC-15"},
-        status_code=501,
+async def nl_query(
+    request: QueryRequest,
+    user: UserContext = CurrentUser,
+) -> dict[str, str]:
+    """Execute a natural language database query and return formatted results."""
+    agent = build_agent(
+        request.session_id,
+        user_token=user.raw_token,
+        user_scopes=user.scopes,
+        mode="query",
     )
+    config = {"configurable": {"thread_id": request.session_id}}
+    result = await agent.ainvoke(
+        {"messages": [HumanMessage(content=request.question)]},
+        config=config,
+    )
+    answer: str = next(
+        (
+            m.content
+            for m in reversed(result["messages"])
+            if isinstance(m, AIMessage) and isinstance(m.content, str)
+        ),
+        "",
+    )
+    return {"answer": answer}

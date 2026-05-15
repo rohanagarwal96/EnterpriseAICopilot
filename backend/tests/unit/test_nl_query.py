@@ -139,3 +139,60 @@ def test_build_agent_default_mode_does_not_call_get_sql_tools() -> None:
         build_agent("s1", "tok", user_scopes=[], mode="default")
 
     mock_sql.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# POST /api/query route tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+async def client() -> AsyncGenerator[AsyncClient, None]:  # type: ignore[misc]
+    from app.api.middleware.auth import get_current_user
+    from app.main import app
+    from app.models.auth import UserContext
+
+    async def _stub_user() -> UserContext:
+        return UserContext(
+            user_id="test-user",
+            scopes=["codebase:read", "confluence:read", "jira:read"],
+            raw_token="test-token",
+        )
+
+    app.dependency_overrides[get_current_user] = _stub_user
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+async def test_nl_query_returns_answer(client: AsyncClient) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from langchain_core.messages import AIMessage
+
+    mock_agent = MagicMock()
+    mock_agent.ainvoke = AsyncMock(
+        return_value={"messages": [AIMessage(content="There are 42 documents.")]}
+    )
+
+    with patch("app.api.routes.nl_query.build_agent", return_value=mock_agent):
+        response = await client.post(
+            "/api/query",
+            json={"question": "how many documents?", "session_id": "s1"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "There are 42 documents."
+
+
+async def test_nl_query_without_auth_returns_401() -> None:
+    from app.main import app
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as unauthenticated:
+        response = await unauthenticated.post(
+            "/api/query",
+            json={"question": "how many?", "session_id": "s1"},
+        )
+    assert response.status_code == 401
