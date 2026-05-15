@@ -46,7 +46,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-19 | Audit Logging | spec/19-audit-logging | ✅ Complete |
 | SPEC-20 | Embedding Cache & Incremental Indexing | spec/20-embedding-cache | ✅ Complete |
 | SPEC-21 | Query Response Cache | spec/21-query-cache | ✅ Complete |
-| SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ⏳ Not Started |
+| SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ✅ Complete |
 | SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ⏳ Not Started |
 | SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ⏳ Not Started |
 | SPEC-25 | NL Query UI | spec/25-nl-query-ui | ⏳ Not Started |
@@ -280,3 +280,12 @@ bash scripts/pre-merge-check.sh
 - ChatRequest.no_cache: bool = False — bypasses both read and write
 - Added GET /api/admin/cache-stats (hits, misses, writes, hit_rate)
 - Tests: 12 new unit tests, all passing
+
+### SPEC-22 — CopilotKit Integration (merged: 2026-05-15)
+- Scaffolded React 18 + Vite + TypeScript + Tailwind frontend in `frontend/`
+- CopilotKit chat sidebar wired to FastAPI backend via `/api/copilotkit`
+- JWT forwarded from `VITE_DEV_JWT_TOKEN` env var on every request (in-memory, never localStorage)
+- `CopilotKitRemoteEndpoint` + `LangGraphAGUIAgent` (copilotkit 0.1.89) with per-request agent factory
+- `CopilotKitAuthMiddleware` validates JWT on `/api/copilotkit/*` paths (early 401 rejection)
+- Frontend Dockerfile (Node 20 Alpine) + docker-compose `frontend` service added
+- Tests: 5 frontend unit tests; 5 new backend middleware tests; 170 backend unit tests passing
