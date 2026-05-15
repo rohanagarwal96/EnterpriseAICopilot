@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type ReactNode, type JSX } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -9,6 +10,10 @@ vi.mock('@copilotkit/react-core', () => ({
 
 vi.mock('@copilotkit/react-ui', () => ({
   CopilotSidebar: (): JSX.Element => <div data-testid="copilot-sidebar" />,
+}));
+
+vi.mock('../components/code-editor', () => ({
+  CodeEditorPanel: (): JSX.Element => <div data-testid="code-editor-panel" />,
 }));
 
 describe('App', (): void => {
@@ -23,8 +28,34 @@ describe('App', (): void => {
 
   it('shows the Enterprise AI Copilot heading', (): void => {
     render(<App />);
-    expect(
-      screen.getByRole('heading', { name: 'Enterprise AI Copilot' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Enterprise AI Copilot' })).toBeInTheDocument();
+  });
+
+  it('shows Code Editor panel by default', (): void => {
+    render(<App />);
+    expect(screen.getByTestId('code-editor-panel')).toBeInTheDocument();
+  });
+
+  it('shows all three tab buttons', (): void => {
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Code Editor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Doc Generator' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'NL Query' })).toBeInTheDocument();
+  });
+
+  it('switches to Doc Generator placeholder on tab click', async (): Promise<void> => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Doc Generator' }));
+    expect(screen.getByText(/Doc Generator coming soon/)).toBeInTheDocument();
+    expect(screen.queryByTestId('code-editor-panel')).not.toBeInTheDocument();
+  });
+
+  it('switches to NL Query placeholder on tab click', async (): Promise<void> => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'NL Query' }));
+    expect(screen.getByText(/NL Query coming soon/)).toBeInTheDocument();
+    expect(screen.queryByTestId('code-editor-panel')).not.toBeInTheDocument();
   });
 });
