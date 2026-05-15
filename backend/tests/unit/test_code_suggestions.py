@@ -155,12 +155,6 @@ async def client() -> AsyncGenerator[AsyncClient, None]:  # type: ignore[misc]
     app.dependency_overrides.pop(get_current_user, None)
 
 
-async def _noop_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
-    """Async generator that yields nothing (for capture-only tests)."""
-    return
-    yield  # pragma: no cover — makes this an async generator
-
-
 async def _token_stream(*args: object, **kwargs: object) -> AsyncGenerator[dict, None]:
     """Async generator that yields one token event."""
     from unittest.mock import MagicMock
