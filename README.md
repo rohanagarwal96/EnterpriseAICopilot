@@ -39,7 +39,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-12 | Jira MCP Server | spec/12-jira-mcp-server | ✅ Complete |
 | SPEC-13 | Context-Aware Code Suggestions | spec/13-code-suggestions | ✅ Complete |
 | SPEC-14 | Automated Documentation Generation | spec/14-doc-generation | ✅ Complete |
-| SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ⏳ Not Started |
+| SPEC-15 | Natural Language Database Querying | spec/15-nl-database-query | ✅ Complete |
 | SPEC-16 | JWT Authentication | spec/16-jwt-authentication | ✅ Complete |
 | SPEC-17 | Permission-Scoped RAG Retrieval | spec/17-permission-scoped-retrieval | ✅ Complete |
 | SPEC-18 | Token Forwarding to MCP Tools | spec/18-token-forwarding | ✅ Complete |
@@ -245,3 +245,13 @@ bash scripts/pre-merge-check.sh
 - Added backend/app/utils/md_to_confluence.py (Confluence storage format converter)
 - Replaced /api/docs/generate 501 stub: ainvoke in mode=docs, extract last AIMessage, convert if confluence
 - Tests: 15 unit tests + 2 integration tests
+
+### SPEC-15 — Natural Language Database Querying (merged: 2026-05-15)
+- Added QueryRequest model (question + session_id)
+- Added NL_QUERY_PROMPT (SELECT-only rules, explain before run, Markdown table format)
+- Added sql_safety.py: is_safe_query (keyword scan + sqlparse) + SafeQuerySQLDataBaseTool
+- Added sql_tools.py: get_sql_tools() builds SQLDatabaseToolkit with safe executor
+- Updated build_agent: injects SQL tools when mode='query' only
+- Replaced /api/query 501 stub: ainvoke in mode=query, extract last AIMessage
+- Tests: 14 unit tests + 2 integration tests
+- Phase 6 complete
