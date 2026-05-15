@@ -23,13 +23,17 @@ async def generate_docs(
     user: UserContext = CurrentUser,
 ) -> dict[str, str]:
     """Generate documentation for a file, symbol, or inline source."""
-    agent = build_agent(
+    agent, audit_cb = build_agent(
         request.session_id,
         user_token=user.raw_token,
         user_scopes=user.scopes,
         mode="docs",
+        user_id=user.user_id,
     )
-    config: RunnableConfig = {"configurable": {"thread_id": request.session_id}}
+    config: RunnableConfig = {
+        "configurable": {"thread_id": request.session_id},
+        "callbacks": [audit_cb],
+    }
     raw_result: Any = await agent.ainvoke(
         {"messages": [HumanMessage(content=build_doc_prompt(request))]},
         config=config,

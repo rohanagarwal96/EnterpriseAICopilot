@@ -162,7 +162,7 @@ async def test_docs_generate_returns_documentation(client: AsyncClient) -> None:
         return_value={"messages": [AIMessage(content='"""Sample docstring."""')]}
     )
 
-    with patch("app.api.routes.docs_gen.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.docs_gen.build_agent", return_value=(mock_agent, MagicMock())):
         response = await client.post(
             "/api/docs/generate",
             json={"file_path": "src/foo.py", "session_id": "s1"},
@@ -208,7 +208,7 @@ async def test_docs_generate_confluence_format_converts_markdown(
     )
 
     with (
-        patch("app.api.routes.docs_gen.build_agent", return_value=mock_agent),
+        patch("app.api.routes.docs_gen.build_agent", return_value=(mock_agent, MagicMock())),
         patch(
             "app.api.routes.docs_gen.md_to_confluence",
             return_value="<h1>Title</h1>",
@@ -238,7 +238,7 @@ async def test_docs_generate_uses_docs_mode(client: AsyncClient) -> None:
     )
 
     with patch(
-        "app.api.routes.docs_gen.build_agent", return_value=mock_agent
+        "app.api.routes.docs_gen.build_agent", return_value=(mock_agent, MagicMock())
     ) as mock_build:
         response = await client.post(
             "/api/docs/generate",

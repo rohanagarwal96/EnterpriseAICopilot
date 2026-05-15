@@ -181,7 +181,7 @@ async def test_chat_route_prepends_file_path_and_cursor_to_message(
     mock_agent = MagicMock()
     mock_agent.astream_events = capturing_stream
 
-    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())):
         await client.post(
             "/api/chat",
             json={
@@ -219,7 +219,7 @@ async def test_chat_route_includes_file_content_as_fenced_block(
     mock_agent.astream_events = capturing_stream
 
     with (
-        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())),
         patch("app.api.routes.chat.retrieve", new_callable=AsyncMock) as mock_retrieve,
     ):
         mock_retrieve.return_value = []
@@ -259,7 +259,7 @@ async def test_chat_route_leaves_message_unchanged_without_file_path(
     mock_agent = MagicMock()
     mock_agent.astream_events = capturing_stream
 
-    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())):
         await client.post(
             "/api/chat",
             json={"message": "original message", "session_id": "s3"},
@@ -278,7 +278,7 @@ async def test_chat_route_calls_retrieve_in_code_mode_with_file_content(
     mock_agent.astream_events = _token_stream
 
     with (
-        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())),
         patch("app.api.routes.chat.retrieve", new_callable=AsyncMock) as mock_retrieve,
     ):
         mock_retrieve.return_value = []
@@ -311,7 +311,7 @@ async def test_chat_route_does_not_call_retrieve_without_file_content(
     mock_agent.astream_events = _token_stream
 
     with (
-        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())),
         patch("app.api.routes.chat.retrieve", new_callable=AsyncMock) as mock_retrieve,
     ):
         await client.post(
@@ -332,7 +332,7 @@ async def test_chat_route_request_succeeds_when_retrieve_raises(
     mock_agent.astream_events = _token_stream
 
     with (
-        patch("app.api.routes.chat.build_agent", return_value=mock_agent),
+        patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())),
         patch(
             "app.api.routes.chat.retrieve",
             new_callable=AsyncMock,

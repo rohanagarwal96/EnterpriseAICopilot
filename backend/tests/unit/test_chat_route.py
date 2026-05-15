@@ -43,7 +43,7 @@ async def test_chat_returns_event_stream_content_type(client: AsyncClient) -> No
     mock_agent = MagicMock()
     mock_agent.astream_events = _mock_stream
 
-    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())):
         response = await client.post(
             "/api/chat",
             json={"message": "hi", "session_id": "test-123"},
@@ -56,7 +56,7 @@ async def test_chat_response_contains_done_sentinel(client: AsyncClient) -> None
     mock_agent = MagicMock()
     mock_agent.astream_events = _mock_stream
 
-    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())):
         response = await client.post(
             "/api/chat",
             json={"message": "hi", "session_id": "test-123"},
@@ -68,7 +68,7 @@ async def test_chat_response_contains_token_content(client: AsyncClient) -> None
     mock_agent = MagicMock()
     mock_agent.astream_events = _mock_stream
 
-    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())):
         response = await client.post(
             "/api/chat",
             json={"message": "hi", "session_id": "test-123"},
@@ -85,7 +85,7 @@ async def test_chat_agent_error_yields_error_then_done(client: AsyncClient) -> N
     mock_agent = MagicMock()
     mock_agent.astream_events = _error_stream
 
-    with patch("app.api.routes.chat.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.chat.build_agent", return_value=(mock_agent, MagicMock())):
         response = await client.post(
             "/api/chat",
             json={"message": "hi", "session_id": "err-session"},

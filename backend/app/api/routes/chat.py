@@ -37,22 +37,22 @@ async def chat(
 
     if request.mode == "code" and request.context and request.context.current_file_content:
         retrieval_query = f"{request.message}\n{request.context.current_file_content}"
-        # Pre-warms the backend RAG Redis cache (keyed by query+scopes).
-        # Note: the agent's search_codebase tool routes through the MCP server
-        # and queries Qdrant directly — it does NOT share this cache path.
-        # This pre-warm benefits future direct-RAG calls, not the agent tool.
         try:
             await retrieve(retrieval_query, scopes=user.scopes)
         except Exception:  # noqa: BLE001
             logger.warning("rag_prewarm_failed", query_len=len(retrieval_query))
 
-    agent = build_agent(
+    agent, audit_cb = build_agent(
         request.session_id,
         user_token=user.raw_token,
         user_scopes=user.scopes,
         mode=request.mode,
+        user_id=user.user_id,
     )
-    config: RunnableConfig = {"configurable": {"thread_id": request.session_id}}
+    config: RunnableConfig = {
+        "configurable": {"thread_id": request.session_id},
+        "callbacks": [audit_cb],
+    }
 
     async def stream_tokens() -> AsyncGenerator[str, None]:
         try:

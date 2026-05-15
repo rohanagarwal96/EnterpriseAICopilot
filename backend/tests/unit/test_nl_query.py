@@ -175,7 +175,7 @@ async def test_nl_query_returns_answer(client: AsyncClient) -> None:
         return_value={"messages": [AIMessage(content="There are 42 documents.")]}
     )
 
-    with patch("app.api.routes.nl_query.build_agent", return_value=mock_agent):
+    with patch("app.api.routes.nl_query.build_agent", return_value=(mock_agent, MagicMock())):
         response = await client.post(
             "/api/query",
             json={"question": "how many documents?", "session_id": "s1"},
