@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import structlog
 from copilotkit import CopilotKitRemoteEndpoint, LangGraphAGUIAgent
+from copilotkit.sdk import CopilotKitContext
 from jose import JWTError, jwt
 
 from app.agent.core import build_agent
@@ -13,11 +14,10 @@ logger = structlog.get_logger()
 
 
 class _Agent(LangGraphAGUIAgent):
-    """Subclass that fixes the broken super().dict_repr() call in copilotkit 0.1.89.
+    """Fixes the broken super().dict_repr() call in copilotkit 0.1.89.
 
-    LangGraphAGUIAgent inherits from ag_ui_langgraph.LangGraphAgent which does
-    NOT define dict_repr(), so super().dict_repr() raises AttributeError.  We
-    reconstruct the expected return value directly from self.name / self.description.
+    LangGraphAGUIAgent.dict_repr() calls super().dict_repr() but its parent
+    ag_ui_langgraph.LangGraphAgent does not define that method → AttributeError.
     """
 
     def dict_repr(self) -> dict:  # type: ignore[override]
@@ -28,12 +28,36 @@ class _Agent(LangGraphAGUIAgent):
         }
 
 
+class _SDK(CopilotKitRemoteEndpoint):
+    """Fixes the agents format mismatch between Python SDK 0.1.89 and JS Core 1.57.1.
+
+    The Python SDK's info() returns:
+        {"agents": [{"name": "default", "description": "", "type": "langgraph_agui"}]}
+
+    The JS Core's AgentRegistry.fetchRuntimeInfoSingle() calls
+    Object.entries(runtimeInfo.agents) and expects agents to be a dict keyed by
+    agent ID, not an array. With an array, Object.entries gives numeric indices
+    ("0", "1") instead of names, so getAgent("default") always returns undefined.
+
+    We transform the response so agents is a dict: {"default": {description, capabilities}}.
+    """
+
+    def info(self, *, context: CopilotKitContext) -> dict:  # type: ignore[override]
+        original = super().info(context=context)
+        agents_list: list[dict] = original.get("agents", [])
+        agents_dict = {
+            a["name"]: {"description": a.get("description", ""), "capabilities": {}}
+            for a in agents_list
+            if "name" in a
+        }
+        return {**original, "agents": agents_dict}
+
+
 def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
     """Build a per-request LangGraph agent using the JWT from request headers.
 
-    CopilotKit calls this factory for both /info (GET) and /agent/… (POST) requests.
-    We always build the real agent — build_agent() is cheap (no LLM calls) and
-    the agent must be named "default" because CopilotKit's useAgent hook uses
+    CopilotKit calls this for both /info and /agent/… requests.
+    Agent must be named "default" — JS Core's useAgent hook uses
     DEFAULT_AGENT_ID = "default" when no agent prop is set on <CopilotKit>.
     """
     headers: dict[str, str] = context.get("headers", {})
@@ -65,18 +89,16 @@ def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
             user_id=user_id,
         )
     except Exception as exc:
-        # logger.exception crashes Python 3.12 (structlog 25.x passes
-        # locals_hide_dunder=True which requires Python 3.13+).
+        # Avoid logger.exception: structlog 25.x passes locals_hide_dunder=True
+        # to traceback.TracebackException which requires Python 3.13+.
         logger.error(
             "copilotkit_build_agent_failed", user_id=user_id, error=str(exc)
         )
         raise ValueError("Failed to build agent") from exc
 
-    # Agent must be named "default" — CopilotKit's useAgent hook resolves
-    # DEFAULT_AGENT_ID = "default" when no agent prop is set on <CopilotKit>.
     return [_Agent(name="default", graph=agent)]
 
 
-sdk = CopilotKitRemoteEndpoint(
-    agents=_agents_factory  # type: ignore[arg-type]  # SDK stubs don't type callable agents
+sdk = _SDK(
+    agents=_agents_factory  # type: ignore[arg-type]
 )
