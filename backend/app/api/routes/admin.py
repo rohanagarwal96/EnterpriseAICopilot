@@ -1,10 +1,11 @@
-"""Admin endpoints — audit log and index status (dev only)."""
+"""Admin endpoints — audit log, index status, and cache stats (dev only)."""
 import json
 
 from fastapi import APIRouter
 
 from app.api.deps import CurrentUser
 from app.api.middleware.audit import _audit_log
+from app.cache.response_cache import get_stats
 from app.models.auth import UserContext
 from app.rag.cache import get_cache_redis
 
@@ -33,3 +34,12 @@ async def index_status(user: UserContext = CurrentUser) -> dict[str, object]:
         return {"status": "never_run"}
     data: dict[str, object] = json.loads(raw)
     return {"status": "ok", **data}
+
+
+@router.get("/admin/cache-stats")
+async def cache_stats(user: UserContext = CurrentUser) -> dict[str, object]:
+    """Return LLM response cache hit/miss statistics.
+
+    Counters reset on process restart — use Azure Monitor for production metrics.
+    """
+    return get_stats()
