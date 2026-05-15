@@ -1,5 +1,5 @@
 """Tests for SPEC-19: GET /api/admin/audit-log endpoint."""
-from collections.abc import Generator
+from collections.abc import AsyncGenerator, Generator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -16,7 +16,7 @@ def clear_audit_log() -> Generator[None, None, None]:
 
 
 @pytest.fixture
-async def client() -> Generator[AsyncClient, None, None]:
+async def client() -> AsyncGenerator[AsyncClient, None]:
     from app.api.middleware.auth import get_current_user
     from app.main import app
     from app.models.auth import UserContext
