@@ -6,7 +6,7 @@ from uuid import uuid4
 import structlog
 from copilotkit import CopilotKitRemoteEndpoint, LangGraphAGUIAgent
 from copilotkit.sdk import CopilotKitContext
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from jose import JWTError, jwt
 from starlette.responses import StreamingResponse
@@ -50,8 +50,8 @@ async def _copilotkit_threads(request: Request) -> JSONResponse:
     return JSONResponse({"threads": [], "nextCursor": None})
 
 
-@copilotkit_info_router.post("/")
-async def _copilotkit_single_post(request: Request) -> JSONResponse | StreamingResponse:
+@copilotkit_info_router.post("/", response_model=None)
+async def _copilotkit_single_post(request: Request) -> Response:
     """Handle single-endpoint POST requests.
 
     CopilotSidebar defaults to useSingleEndpoint=true so ALL requests

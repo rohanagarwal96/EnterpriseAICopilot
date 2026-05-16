@@ -25,12 +25,12 @@ ignore_missing_imports = true
 module = ["copilotkit", "copilotkit.*", "ag_ui.*"]
 ignore_missing_imports = true
 
-# copilotkit.py uses type: ignore comments that are environment-specific:
-# some errors only appear when copilotkit/ag_ui are installed (system Python),
-# others only when they are absent (venv without those packages).
-# Disable unused-ignore warnings for this module to avoid false positives.
+# These modules use type: ignore comments that are environment-specific:
+# some errors only appear when optional packages are installed (system Python),
+# others only when they are absent (venv). Disable unused-ignore warnings
+# for these modules to avoid false positives across environments.
 [[tool.mypy.overrides]]
-module = ["app.api.routes.copilotkit"]
+module = ["app.api.routes.copilotkit", "app.agent.memory"]
 warn_unused_ignores = false
 
 [[tool.mypy.overrides]]
