@@ -9,12 +9,15 @@ Run with:
 """
 import json
 import subprocess
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 REPO_ROOT = Path(__file__).parent.parent.parent
-COMPOSE_FILES = ["-f", "docker-compose.yml", "-f", "docker-compose.prod.yml"]
+COMPOSE_FILES: list[str] = ["-f", "docker-compose.yml", "-f", "docker-compose.prod.yml"]
 
 
 def _compose_ps_q(service: str) -> str:
@@ -40,37 +43,48 @@ def _docker_inspect(container_id: str) -> dict[str, Any]:
     return json.loads(result.stdout)[0]  # type: ignore[no-any-return]
 
 
+@pytest.mark.integration
 def test_all_services_healthy() -> None:
     """All application services pass their Docker health checks."""
     services = ["backend", "frontend", "mcp-codebase", "mcp-confluence", "mcp-jira"]
     for service in services:
         container_id = _compose_ps_q(service)
         data = _docker_inspect(container_id)
-        status = data["State"]["Health"]["Status"]
+        health = data["State"].get("Health")
+        assert health is not None, f"{service}: no HEALTHCHECK configured on this container"
+        status = health["Status"]
         assert status == "healthy", (
             f"{service} health status: '{status}' (expected: 'healthy')"
         )
 
 
+# Port 3000 is the host-side mapping; Nginx listens on port 80 inside the container.
+# docker-compose.prod.yml sets: ports: ["3000:80"]
+
+@pytest.mark.integration
 def test_frontend_served_by_nginx() -> None:
     """Frontend Server header must be nginx, not the Vite dev server."""
-    with urllib.request.urlopen("http://localhost:3000") as response:
+    with urllib.request.urlopen("http://localhost:3000", timeout=10) as response:
         server_header = response.headers.get("Server", "")
     assert "nginx" in server_header.lower(), (
         f"Expected 'nginx' in Server header, got: '{server_header}'"
     )
 
 
+@pytest.mark.integration
 def test_frontend_returns_react_app() -> None:
     """Frontend returns HTTP 200 with a built React HTML page."""
-    with urllib.request.urlopen("http://localhost:3000") as response:
-        assert response.status == 200
-        body = response.read().decode("utf-8")
+    try:
+        with urllib.request.urlopen("http://localhost:3000", timeout=10) as response:
+            body = response.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        raise AssertionError(f"Expected HTTP 200, got {exc.code}") from exc
     assert "<!doctype html>" in body.lower(), (
         "Response does not contain <!DOCTYPE html> — Vite may still be running"
     )
 
 
+@pytest.mark.integration
 def test_langsmith_tracing_disabled_in_prod() -> None:
     """LANGSMITH_TRACING must equal 'false' in the backend container environment."""
     container_id = _compose_ps_q("backend")
