@@ -49,7 +49,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-22 | CopilotKit Integration | spec/22-copilotkit-integration | ✅ Complete |
 | SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ✅ Complete |
 | SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ✅ Complete |
-| SPEC-25 | NL Query UI | spec/25-nl-query-ui | ⏳ Not Started |
+| SPEC-25 | NL Query UI | spec/25-nl-query-ui | ✅ Complete |
 | SPEC-26 | Private VNet Deployment | spec/26-vnet-deployment | ⏳ Not Started |
 | SPEC-27 | Docker Production Compose | spec/27-docker-production | ⏳ Not Started |
 
@@ -307,3 +307,12 @@ bash scripts/pre-merge-check.sh
 - Copy-to-clipboard with 2-second "Copied!" confirmation
 - Doc Generator tab now live in 3-tab layout (was placeholder)
 - Tests: 43 frontend unit tests passing
+
+### SPEC-25 — NL Query UI (merged: 2026-05-15)
+- Added NLQueryPanel with two-column layout (history sidebar + query area)
+- Example chips visible when input is empty; hidden when user starts typing
+- ReactMarkdown renders prose answers and Markdown tables with Tailwind styling
+- Copy button with 2-second confirmation reset
+- SQL toggle rendered only when backend answer includes a ```sql``` block
+- In-memory session history; clicking a history item repopulates the input
+- Tests: 11 passing, 0 failing
