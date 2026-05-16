@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -34,7 +34,6 @@ describe('NLQueryPanel', (): void => {
     vi.useRealTimers();
   });
 
-  // Test 1
   it('renders submit button disabled, history empty, and chips visible on initial render', (): void => {
     render(<NLQueryPanel />);
     expect(screen.getByRole('button', { name: /run query/i })).toBeDisabled();
@@ -44,7 +43,6 @@ describe('NLQueryPanel', (): void => {
     ).toBeInTheDocument();
   });
 
-  // Test 2
   it('hides example chips when the question input is non-empty', async (): Promise<void> => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     render(<NLQueryPanel />);
@@ -54,7 +52,6 @@ describe('NLQueryPanel', (): void => {
     ).not.toBeInTheDocument();
   });
 
-  // Test 3
   it('enables the submit button when the question is non-empty', async (): Promise<void> => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     render(<NLQueryPanel />);
@@ -62,7 +59,6 @@ describe('NLQueryPanel', (): void => {
     expect(screen.getByRole('button', { name: /run query/i })).toBeEnabled();
   });
 
-  // Test 4
   it('calls apiClient.post with the correct payload on submit', async (): Promise<void> => {
     (apiClient.post as Mock).mockResolvedValue({ data: { answer: 'There are 5 documents.' } });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -80,7 +76,6 @@ describe('NLQueryPanel', (): void => {
     );
   });
 
-  // Test 5
   it('disables the submit button and shows "Running…" while the request is in-flight', async (): Promise<void> => {
     (apiClient.post as Mock).mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -90,7 +85,6 @@ describe('NLQueryPanel', (): void => {
     expect(screen.getByRole('button', { name: /running/i })).toBeDisabled();
   });
 
-  // Test 6
   it('renders the answer and adds the question to history after a successful response', async (): Promise<void> => {
     (apiClient.post as Mock).mockResolvedValue({ data: { answer: 'There are 5 documents.' } });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -100,10 +94,10 @@ describe('NLQueryPanel', (): void => {
     await waitFor((): void => {
       expect(screen.getByTestId('markdown-output')).toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: 'How many docs?' })).toBeInTheDocument();
+    const sidebar = screen.getByRole('complementary');
+    expect(within(sidebar).getByRole('button', { name: 'How many docs?' })).toBeInTheDocument();
   });
 
-  // Test 7
   it('populates the input when a history item is clicked', async (): Promise<void> => {
     (apiClient.post as Mock).mockResolvedValue({ data: { answer: 'Yes.' } });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -117,7 +111,6 @@ describe('NLQueryPanel', (): void => {
     expect(screen.getByPlaceholderText(/ask a question/i)).toHaveValue('First question');
   });
 
-  // Test 8
   it('displays an error message when apiClient.post rejects', async (): Promise<void> => {
     (apiClient.post as Mock).mockRejectedValue(new Error('Server error'));
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -129,7 +122,6 @@ describe('NLQueryPanel', (): void => {
     });
   });
 
-  // Test 9
   it('Copy button shows "Copied!" after click and reverts to "Copy" after 2 seconds', async (): Promise<void> => {
     (apiClient.post as Mock).mockResolvedValue({ data: { answer: 'Result text.' } });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -147,7 +139,6 @@ describe('NLQueryPanel', (): void => {
     });
   });
 
-  // Test 10
   it('does not render the SQL toggle when the answer contains no SQL block', async (): Promise<void> => {
     (apiClient.post as Mock).mockResolvedValue({ data: { answer: 'No SQL here.' } });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -160,7 +151,6 @@ describe('NLQueryPanel', (): void => {
     expect(screen.queryByRole('button', { name: /show sql/i })).not.toBeInTheDocument();
   });
 
-  // Test 11
   it('SQL toggle shows and hides the SQL block', async (): Promise<void> => {
     const answerWithSql =
       'There are 5 docs.\n```sql\nSELECT COUNT(*) FROM documents_document;\n```';
