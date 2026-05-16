@@ -1,14 +1,108 @@
-# Production overrides — fully populated in SPEC-27.
-# Services to configure:
-#   backend:        resource limits, Azure Container Apps target, Key Vault secrets
-#   frontend:       CDN-served static build
-#   mcp-codebase:   internal network only, no external port binding
-#   mcp-confluence: internal network only
-#   mcp-jira:       internal network only
-#   qdrant:         replaced by Azure Cognitive Search or managed Qdrant
-#   redis:          replaced by Azure Cache for Redis
-#   postgres:       replaced by Azure Database for PostgreSQL
-
 version: '3.9'
 
-services: {}
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+    environment:
+      LANGSMITH_TRACING: "false"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3000:80"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  mcp-codebase:
+    build:
+      context: ./mcp-servers/codebase
+      dockerfile: Dockerfile.prod
+    volumes:
+      - codebase_data:/data/paperless-ngx:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  mcp-confluence:
+    build:
+      context: ./mcp-servers/confluence
+      dockerfile: Dockerfile.prod
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  mcp-jira:
+    build:
+      context: ./mcp-servers/jira
+      dockerfile: Dockerfile.prod
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    environment:
+      LANGSMITH_TRACING: "false"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    environment:
+      LANGSMITH_TRACING: "false"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+
+  qdrant:
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+
+  redis:
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  postgres:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+volumes:
+  codebase_data:
