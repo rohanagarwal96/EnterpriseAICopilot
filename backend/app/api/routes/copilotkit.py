@@ -128,7 +128,7 @@ async def _copilotkit_single_post(request: Request) -> JSONResponse | StreamingR
             }
 
             event_count = 0
-            async for event in agent.run(run_input):  # type: ignore[no-untyped-call]
+            async for event in agent.run(run_input):  # type: ignore[no-untyped-call,misc]
                 event_count += 1
                 try:
                     evt = event.model_dump(by_alias=True)
@@ -159,12 +159,12 @@ async def _copilotkit_single_post(request: Request) -> JSONResponse | StreamingR
         "frontend_url": body.get("frontendUrl"),
         "headers": request.headers,
     }
-    return JSONResponse(sdk.info(context=info_context))  # type: ignore[arg-type]
+    return JSONResponse(sdk.info(context=info_context))  # type: ignore[arg-type,misc]
 
 logger = structlog.get_logger()
 
 
-class _Agent(LangGraphAGUIAgent):
+class _Agent(LangGraphAGUIAgent):  # type: ignore[misc]
     """Fixes the broken super().dict_repr() call in copilotkit 0.1.89.
 
     LangGraphAGUIAgent.dict_repr() calls super().dict_repr() but its parent
@@ -179,7 +179,7 @@ class _Agent(LangGraphAGUIAgent):
         }
 
 
-class _SDK(CopilotKitRemoteEndpoint):
+class _SDK(CopilotKitRemoteEndpoint):  # type: ignore[misc]
     """Fixes the agents format mismatch between Python SDK 0.1.89 and JS Core 1.57.1.
 
     The Python SDK's info() returns:
@@ -193,9 +193,9 @@ class _SDK(CopilotKitRemoteEndpoint):
     We transform the response so agents is a dict: {"default": {description, capabilities}}.
     """
 
-    def info(self, *, context: CopilotKitContext) -> dict[str, Any]:  # type: ignore[override]
+    def info(self, *, context: CopilotKitContext) -> dict[str, Any]:  # type: ignore[override,misc]
         original = super().info(context=context)
-        agents_list: list[dict[str, Any]] = original.get("agents", [])  # type: ignore[assignment]
+        agents_list: list[dict[str, Any]] = original.get("agents", [])  # type: ignore[assignment,misc]
         agents_dict = {
             a["name"]: {"description": a.get("description", ""), "capabilities": {}}
             for a in agents_list
@@ -251,5 +251,5 @@ def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
 
 
 sdk = _SDK(
-    agents=_agents_factory  # type: ignore[arg-type]
+    agents=_agents_factory  # type: ignore[arg-type,misc]
 )

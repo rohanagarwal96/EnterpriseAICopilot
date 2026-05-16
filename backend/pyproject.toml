@@ -22,6 +22,18 @@ module = [
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+module = ["copilotkit", "copilotkit.*", "ag_ui.*"]
+ignore_missing_imports = true
+
+# copilotkit.py uses type: ignore comments that are environment-specific:
+# some errors only appear when copilotkit/ag_ui are installed (system Python),
+# others only when they are absent (venv without those packages).
+# Disable unused-ignore warnings for this module to avoid false positives.
+[[tool.mypy.overrides]]
+module = ["app.api.routes.copilotkit"]
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
 module = ["mistune", "md2cf.*"]
 ignore_missing_imports = true
 
