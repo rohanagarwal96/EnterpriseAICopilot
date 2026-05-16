@@ -1,4 +1,5 @@
 """CopilotKit AG-UI protocol endpoint."""
+from collections.abc import AsyncGenerator
 from typing import Any
 from uuid import uuid4
 
@@ -49,7 +50,7 @@ async def _copilotkit_threads(request: Request) -> JSONResponse:
 
 
 @copilotkit_info_router.post("/")
-async def _copilotkit_single_post(request: Request):
+async def _copilotkit_single_post(request: Request) -> JSONResponse:  # type: ignore[return]
     """Handle single-endpoint POST requests.
 
     CopilotSidebar defaults to useSingleEndpoint=true so ALL requests
@@ -95,35 +96,35 @@ async def _copilotkit_single_post(request: Request):
         if agent is None:
             return JSONResponse({"error": f"Agent '{agent_name}' not found"}, status_code=404)
 
+        # Strip tool-role messages from the frontend's history before passing to
+        # the agent.  ToolCallResultEvent uses a random message_id that doesn't
+        # match the checkpoint's ToolMessage id, so the merge logic in
+        # langgraph_default_merge_state sees them as "new" and appends them
+        # after the text response — producing an orphaned tool message that
+        # Azure OpenAI rejects with "tool must follow tool_calls".
+        # The LangGraph checkpointer already holds the real ToolMessages.
+        raw_messages = run_body.get("messages") or []
+        messages_for_agent = [m for m in raw_messages if m.get("role") != "tool"]
+
         run_input = RunAgentInput(
             thread_id=run_body.get("threadId") or str(uuid4()),
             run_id=str(uuid4()),
             state=run_body.get("state") or {},
-            messages=run_body.get("messages") or [],
+            messages=messages_for_agent,
             tools=[],
             context=[],
             forwarded_props=None,
         )
 
-        async def _sse_stream():
+        async def _sse_stream() -> AsyncGenerator[str, None]:
             import json as _json
 
-            # JS Core 1.57.1's EventSchemas uses discriminated union: any event
-            # with an unrecognised type calls r.error() and terminates the stream.
-            # Only emit the subset that passes validation.  RAW, STEP_*, NODE_*,
-            # STATE_SNAPSHOT (schema mismatch) and MESSAGES_SNAPSHOT are skipped.
-            _TYPE_MAP: dict[str, str] = {
-                "TEXT_MESSAGE_START":   "TextMessageStart",
-                "TEXT_MESSAGE_CONTENT": "TextMessageContent",
-                "TEXT_MESSAGE_END":     "TextMessageEnd",
-                "TOOL_CALL_START":      "ActionExecutionStart",
-                "TOOL_CALL_ARGS":       "ActionExecutionArgs",
-                "TOOL_CALL_END":        "ActionExecutionEnd",
-                "TOOL_CALL_RESULT":     "ActionExecutionResult",
-                "CUSTOM":               "MetaEvent",
-                "RUN_STARTED":          "RunStarted",
-                "RUN_FINISHED":         "RunFinished",
-                "RUN_ERROR":            "RunError",
+            # @ag-ui/core's EventSchemas validates each event by type (SCREAMING_SNAKE_CASE).
+            # Skip LangGraph-internal types that have no matching schema or wrong field shapes.
+            skip_types = {
+                "RAW", "STEP_STARTED", "STEP_FINISHED",
+                "NODE_STARTED", "NODE_FINISHED",
+                "STATE_SNAPSHOT", "STATE_DELTA", "MESSAGES_SNAPSHOT",
             }
 
             event_count = 0
@@ -137,29 +138,16 @@ async def _copilotkit_single_post(request: Request):
                 py_type: str = evt.get("type", "")
                 logger.info("copilotkit_stream_event", n=event_count, type=py_type)
 
-                js_type = _TYPE_MAP.get(py_type)
-                if js_type is None:
-                    continue  # skip RAW, STEP_*, NODE_*, STATE_SNAPSHOT, etc.
+                if py_type in skip_types:
+                    continue
 
-                evt["type"] = js_type
-
-                # Semantic field renames
-                if py_type == "TEXT_MESSAGE_CONTENT" and "delta" in evt:
-                    evt["content"] = evt.pop("delta")
-                elif py_type == "TOOL_CALL_ARGS" and "delta" in evt:
-                    evt["args"] = evt.pop("delta")
-                elif py_type == "TOOL_CALL_START":
-                    if "toolCallId" in evt:
-                        evt["actionExecutionId"] = evt.pop("toolCallId")
-                    if "toolCallName" in evt:
-                        evt["actionName"] = evt.pop("toolCallName")
-                elif py_type in ("TOOL_CALL_ARGS", "TOOL_CALL_END"):
-                    if "toolCallId" in evt:
-                        evt["actionExecutionId"] = evt.pop("toolCallId")
-
-                # Strip internal fields the JS validator rejects
+                # Strip internal fields and null-valued optional fields.
+                # @ag-ui/core EventSchemas validates strict types: a field declared
+                # as `string` (not `string | null`) causes parse() to call r.error()
+                # and terminate the entire RxJS stream when it receives null.
                 evt.pop("timestamp", None)
                 evt.pop("rawEvent", None)
+                evt = {k: v for k, v in evt.items() if v is not None}
 
                 yield f"data: {_json.dumps(evt)}\n\n"
 
