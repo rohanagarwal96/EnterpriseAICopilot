@@ -15,7 +15,7 @@ const EXAMPLE_QUERIES = [
 ] as const;
 
 function extractSql(answer: string): string | null {
-  const match = answer.match(/```sql\n([\s\S]*?)```/);
+  const match = answer.match(/```sql\n?([\s\S]*?)```/);
   return match ? match[1].trim() : null;
 }
 
@@ -77,7 +77,7 @@ export function NLQueryPanel(): JSX.Element {
 
   const sql = answer !== null ? extractSql(answer) : null;
   const strippedAnswer =
-    answer !== null ? answer.replace(/```sql[\s\S]*?```/g, '').trim() : '';
+    answer !== null ? answer.replace(/```sql\n?[\s\S]*?```/g, '').trim() : '';
 
   return (
     <div className="flex h-full gap-4 p-4">
@@ -88,7 +88,7 @@ export function NLQueryPanel(): JSX.Element {
         ) : (
           <ul>
             {history.map((q, i) => (
-              <li key={i}>
+              <li key={`${i}-${q}`}>
                 <button
                   type="button"
                   className="w-full truncate py-1 text-left text-xs text-gray-700 hover:text-blue-600"
