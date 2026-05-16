@@ -82,6 +82,9 @@ async def _copilotkit_single_post(request: Request):
             "headers": request.headers,
         }
 
+        logger.info("copilotkit_execution_start", method=method, agent=agent_name,
+                    thread_id=run_body.get("threadId", "")[:8])
+
         # Build the agent — _agents_factory validates the JWT and constructs it.
         try:
             agents = _agents_factory(context)
@@ -105,11 +108,11 @@ async def _copilotkit_single_post(request: Request):
         async def _sse_stream():
             import json as _json
 
-            # JS Core 1.57.1 validates events against camelCase type names.
-            # Python ag_ui uses SCREAMING_SNAKE_CASE types and snake_case fields.
-            # by_alias=True handles most field renames (message_id→messageId etc.)
-            # but type names and a few semantic renames need manual mapping.
-            _TYPE_MAP = {
+            # JS Core 1.57.1's EventSchemas uses discriminated union: any event
+            # with an unrecognised type calls r.error() and terminates the stream.
+            # Only emit the subset that passes validation.  RAW, STEP_*, NODE_*,
+            # STATE_SNAPSHOT (schema mismatch) and MESSAGES_SNAPSHOT are skipped.
+            _TYPE_MAP: dict[str, str] = {
                 "TEXT_MESSAGE_START":   "TextMessageStart",
                 "TEXT_MESSAGE_CONTENT": "TextMessageContent",
                 "TEXT_MESSAGE_END":     "TextMessageEnd",
@@ -117,24 +120,28 @@ async def _copilotkit_single_post(request: Request):
                 "TOOL_CALL_ARGS":       "ActionExecutionArgs",
                 "TOOL_CALL_END":        "ActionExecutionEnd",
                 "TOOL_CALL_RESULT":     "ActionExecutionResult",
-                "STATE_SNAPSHOT":       "AgentStateMessage",
                 "CUSTOM":               "MetaEvent",
                 "RUN_STARTED":          "RunStarted",
                 "RUN_FINISHED":         "RunFinished",
                 "RUN_ERROR":            "RunError",
-                "NODE_STARTED":         "NodeStarted",
-                "NODE_FINISHED":        "NodeFinished",
             }
 
+            event_count = 0
             async for event in agent.run(run_input):
+                event_count += 1
                 try:
                     evt = event.model_dump(by_alias=True)
                 except Exception:
                     evt = event if isinstance(event, dict) else {}
 
-                # Map type name
-                py_type = evt.get("type", "")
-                evt["type"] = _TYPE_MAP.get(py_type, py_type)
+                py_type: str = evt.get("type", "")
+                logger.info("copilotkit_stream_event", n=event_count, type=py_type)
+
+                js_type = _TYPE_MAP.get(py_type)
+                if js_type is None:
+                    continue  # skip RAW, STEP_*, NODE_*, STATE_SNAPSHOT, etc.
+
+                evt["type"] = js_type
 
                 # Semantic field renames
                 if py_type == "TEXT_MESSAGE_CONTENT" and "delta" in evt:
@@ -146,13 +153,11 @@ async def _copilotkit_single_post(request: Request):
                         evt["actionExecutionId"] = evt.pop("toolCallId")
                     if "toolCallName" in evt:
                         evt["actionName"] = evt.pop("toolCallName")
-                    if "parentMessageId" in evt:
-                        evt["parentMessageId"] = evt["parentMessageId"]
                 elif py_type in ("TOOL_CALL_ARGS", "TOOL_CALL_END"):
                     if "toolCallId" in evt:
                         evt["actionExecutionId"] = evt.pop("toolCallId")
 
-                # Strip null/internal fields the JS validator doesn't expect
+                # Strip internal fields the JS validator rejects
                 evt.pop("timestamp", None)
                 evt.pop("rawEvent", None)
 
