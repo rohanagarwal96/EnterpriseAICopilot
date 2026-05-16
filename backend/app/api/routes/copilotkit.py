@@ -104,13 +104,59 @@ async def _copilotkit_single_post(request: Request):
 
         async def _sse_stream():
             import json as _json
+
+            # JS Core 1.57.1 validates events against camelCase type names.
+            # Python ag_ui uses SCREAMING_SNAKE_CASE types and snake_case fields.
+            # by_alias=True handles most field renames (message_id→messageId etc.)
+            # but type names and a few semantic renames need manual mapping.
+            _TYPE_MAP = {
+                "TEXT_MESSAGE_START":   "TextMessageStart",
+                "TEXT_MESSAGE_CONTENT": "TextMessageContent",
+                "TEXT_MESSAGE_END":     "TextMessageEnd",
+                "TOOL_CALL_START":      "ActionExecutionStart",
+                "TOOL_CALL_ARGS":       "ActionExecutionArgs",
+                "TOOL_CALL_END":        "ActionExecutionEnd",
+                "TOOL_CALL_RESULT":     "ActionExecutionResult",
+                "STATE_SNAPSHOT":       "AgentStateMessage",
+                "CUSTOM":               "MetaEvent",
+                "RUN_STARTED":          "RunStarted",
+                "RUN_FINISHED":         "RunFinished",
+                "RUN_ERROR":            "RunError",
+                "NODE_STARTED":         "NodeStarted",
+                "NODE_FINISHED":        "NodeFinished",
+            }
+
             async for event in agent.run(run_input):
-                data = (
-                    event.model_dump_json()
-                    if hasattr(event, "model_dump_json")
-                    else _json.dumps(event)
-                )
-                yield f"data: {data}\n\n"
+                try:
+                    evt = event.model_dump(by_alias=True)
+                except Exception:
+                    evt = event if isinstance(event, dict) else {}
+
+                # Map type name
+                py_type = evt.get("type", "")
+                evt["type"] = _TYPE_MAP.get(py_type, py_type)
+
+                # Semantic field renames
+                if py_type == "TEXT_MESSAGE_CONTENT" and "delta" in evt:
+                    evt["content"] = evt.pop("delta")
+                elif py_type == "TOOL_CALL_ARGS" and "delta" in evt:
+                    evt["args"] = evt.pop("delta")
+                elif py_type == "TOOL_CALL_START":
+                    if "toolCallId" in evt:
+                        evt["actionExecutionId"] = evt.pop("toolCallId")
+                    if "toolCallName" in evt:
+                        evt["actionName"] = evt.pop("toolCallName")
+                    if "parentMessageId" in evt:
+                        evt["parentMessageId"] = evt["parentMessageId"]
+                elif py_type in ("TOOL_CALL_ARGS", "TOOL_CALL_END"):
+                    if "toolCallId" in evt:
+                        evt["actionExecutionId"] = evt.pop("toolCallId")
+
+                # Strip null/internal fields the JS validator doesn't expect
+                evt.pop("timestamp", None)
+                evt.pop("rawEvent", None)
+
+                yield f"data: {_json.dumps(evt)}\n\n"
 
         return StreamingResponse(_sse_stream(), media_type="text/event-stream")
 
