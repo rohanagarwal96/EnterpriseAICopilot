@@ -1,0 +1,83 @@
+"""
+Integration tests for the production Docker Compose stack.
+
+Prerequisites: production stack must be running before executing:
+    docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+Run with:
+    pytest tests/integration/test_production_compose.py -v
+"""
+import json
+import subprocess
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).parent.parent.parent
+COMPOSE_FILES = ["-f", "docker-compose.yml", "-f", "docker-compose.prod.yml"]
+
+
+def _compose_ps_q(service: str) -> str:
+    result = subprocess.run(
+        ["docker", "compose", *COMPOSE_FILES, "ps", "-q", service],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=str(REPO_ROOT),
+    )
+    container_id = result.stdout.strip()
+    assert container_id, f"No running container for service: {service}"
+    return container_id
+
+
+def _docker_inspect(container_id: str) -> dict[str, Any]:
+    result = subprocess.run(
+        ["docker", "inspect", container_id],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(result.stdout)[0]  # type: ignore[no-any-return]
+
+
+def test_all_services_healthy() -> None:
+    """All application services pass their Docker health checks."""
+    services = ["backend", "frontend", "mcp-codebase", "mcp-confluence", "mcp-jira"]
+    for service in services:
+        container_id = _compose_ps_q(service)
+        data = _docker_inspect(container_id)
+        status = data["State"]["Health"]["Status"]
+        assert status == "healthy", (
+            f"{service} health status: '{status}' (expected: 'healthy')"
+        )
+
+
+def test_frontend_served_by_nginx() -> None:
+    """Frontend Server header must be nginx, not the Vite dev server."""
+    with urllib.request.urlopen("http://localhost:3000") as response:
+        server_header = response.headers.get("Server", "")
+    assert "nginx" in server_header.lower(), (
+        f"Expected 'nginx' in Server header, got: '{server_header}'"
+    )
+
+
+def test_frontend_returns_react_app() -> None:
+    """Frontend returns HTTP 200 with a built React HTML page."""
+    with urllib.request.urlopen("http://localhost:3000") as response:
+        assert response.status == 200
+        body = response.read().decode("utf-8")
+    assert "<!doctype html>" in body.lower(), (
+        "Response does not contain <!DOCTYPE html> — Vite may still be running"
+    )
+
+
+def test_langsmith_tracing_disabled_in_prod() -> None:
+    """LANGSMITH_TRACING must equal 'false' in the backend container environment."""
+    container_id = _compose_ps_q("backend")
+    data = _docker_inspect(container_id)
+    env_vars: list[str] = data["Config"]["Env"]
+    env_map = dict(var.split("=", 1) for var in env_vars if "=" in var)
+    value = env_map.get("LANGSMITH_TRACING", "NOT_SET")
+    assert value.lower() == "false", (
+        f"Expected LANGSMITH_TRACING=false, got: '{value}'"
+    )
