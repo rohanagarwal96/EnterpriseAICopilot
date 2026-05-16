@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import { CodeEditorPanel } from './components/code-editor';
 import { DocGeneratorPanel } from './components/doc-generator';
+import { NLQueryPanel } from './components/nl-query';
 
 type Tab = 'code' | 'docs' | 'query';
 
@@ -41,16 +42,13 @@ export default function App(): JSX.Element {
         <div className="flex-1 overflow-auto">
           {activeTab === 'code' && <CodeEditorPanel />}
           {activeTab === 'docs' && <DocGeneratorPanel />}
-          {activeTab === 'query' && (
-            <div className="p-4 text-sm text-gray-400">NL Query coming soon (SPEC-25)</div>
-          )}
+          {activeTab === 'query' && <NLQueryPanel />}
         </div>
       </main>
       <CopilotSidebar
         defaultOpen={true}
         instructions="You are an AI copilot for developers working on paperless-ngx. You have access to the current code open in the editor."
         labels={{ title: 'Dev Copilot', placeholder: 'Ask about the codebase...' }}
-        useSingleEndpoint={false}
       />
     </div>
   );

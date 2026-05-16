@@ -20,6 +20,10 @@ vi.mock('../components/doc-generator', () => ({
   DocGeneratorPanel: (): JSX.Element => <div data-testid="doc-generator-panel" />,
 }));
 
+vi.mock('../components/nl-query', () => ({
+  NLQueryPanel: (): JSX.Element => <div data-testid="nl-query-panel" />,
+}));
+
 describe('App', (): void => {
   it('renders without crashing', (): void => {
     render(<App />);
@@ -55,11 +59,11 @@ describe('App', (): void => {
     expect(screen.queryByTestId('code-editor-panel')).not.toBeInTheDocument();
   });
 
-  it('switches to NL Query placeholder on tab click', async (): Promise<void> => {
+  it('switches to NL Query panel on tab click', async (): Promise<void> => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'NL Query' }));
-    expect(screen.getByText(/NL Query coming soon/)).toBeInTheDocument();
+    expect(screen.getByTestId('nl-query-panel')).toBeInTheDocument();
     expect(screen.queryByTestId('code-editor-panel')).not.toBeInTheDocument();
   });
 });
