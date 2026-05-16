@@ -44,15 +44,60 @@ async def _copilotkit_rest_info(request: Request) -> JSONResponse:
 
 @copilotkit_info_router.get("/threads")
 async def _copilotkit_threads(request: Request) -> JSONResponse:
-    """Return an empty thread list.
-
-    JS Core 1.57.1 fetches GET /threads?agentId=... to populate the sidebar's
-    conversation history panel.  We don't persist threads server-side, so we
-    return an empty list.  The error is caught gracefully by the JS Core but
-    the CORS block (no response headers on the 404) prevents it from catching
-    cleanly, so we return a proper 200 instead.
-    """
+    """Return an empty thread list."""
     return JSONResponse({"threads": [], "nextCursor": None})
+
+
+@copilotkit_info_router.post("/")
+async def _copilotkit_single_post(request: Request):
+    """Handle single-endpoint POST requests.
+
+    CopilotSidebar defaults to useSingleEndpoint=true, so ALL requests
+    (info and execution) arrive at POST /api/copilotkit/ as a JSON envelope:
+        {"method": "agent/run", "params": {"agentId": "default"}, "body": {...}}
+
+    The Python SDK's handler treats every POST / as an info call, so execution
+    never reaches handle_execute_agent.  We inspect the envelope's method field
+    and route execution requests to handle_execute_agent ourselves.
+    """
+    from copilotkit.integrations.fastapi import handle_execute_agent
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+
+    method: str = body.get("method", "")
+
+    if method in ("agent/run", "agent/connect"):
+        params: dict = body.get("params", {})
+        run_body: dict = body.get("body", {}) or {}
+        agent_name: str = params.get("agentId", "default")
+
+        context = {
+            "properties": run_body.get("properties", {}),
+            "frontend_url": run_body.get("frontendUrl"),
+            "headers": request.headers,
+        }
+
+        return handle_execute_agent(
+            sdk=sdk,
+            context=context,
+            thread_id=run_body.get("threadId", str(uuid4())),
+            node_name=run_body.get("nodeName"),
+            name=agent_name,
+            state=run_body.get("state", {}),
+            messages=run_body.get("messages", []),
+            actions=run_body.get("actions", []),
+        )
+
+    # Default: return info (for method == "" or method == "info")
+    info_context = {
+        "properties": body.get("properties", {}),
+        "frontend_url": body.get("frontendUrl"),
+        "headers": request.headers,
+    }
+    return JSONResponse(sdk.info(context=info_context))
 
 logger = structlog.get_logger()
 
