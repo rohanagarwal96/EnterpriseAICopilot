@@ -13,10 +13,10 @@ from app.config import get_settings
 
 logger = structlog.get_logger()
 
-_saver: _RedisSaver | MemorySaver | None = None  # type: ignore[name-defined]
+_saver: "_RedisSaver | MemorySaver | None" = None
 
 
-def get_memory() -> _RedisSaver | MemorySaver:  # type: ignore[name-defined]
+def get_memory() -> "_RedisSaver | MemorySaver":
     """Return the shared checkpointer (Redis in prod, in-memory for local dev)."""
     if _saver is None:
         raise RuntimeError("Memory saver not initialised. Call init_memory() at startup.")

@@ -9,6 +9,7 @@ from copilotkit.sdk import CopilotKitContext
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from jose import JWTError, jwt
+from starlette.responses import StreamingResponse
 
 from app.agent.core import build_agent
 from app.config import get_settings
@@ -50,7 +51,7 @@ async def _copilotkit_threads(request: Request) -> JSONResponse:
 
 
 @copilotkit_info_router.post("/")
-async def _copilotkit_single_post(request: Request) -> JSONResponse:  # type: ignore[return]
+async def _copilotkit_single_post(request: Request) -> JSONResponse | StreamingResponse:
     """Handle single-endpoint POST requests.
 
     CopilotSidebar defaults to useSingleEndpoint=true so ALL requests
@@ -63,7 +64,6 @@ async def _copilotkit_single_post(request: Request) -> JSONResponse:  # type: ig
     bypass the SDK execution path entirely.
     """
     from ag_ui.core import RunAgentInput
-    from starlette.responses import StreamingResponse
 
     try:
         body = await request.json()
@@ -73,8 +73,8 @@ async def _copilotkit_single_post(request: Request) -> JSONResponse:  # type: ig
     method: str = body.get("method", "")
 
     if method in ("agent/run", "agent/connect"):
-        params: dict = body.get("params", {})
-        run_body: dict = body.get("body", {}) or {}
+        params: dict[str, Any] = body.get("params", {})
+        run_body: dict[str, Any] = body.get("body", {}) or {}
         agent_name: str = params.get("agentId", "default")
 
         context: dict[str, Any] = {
@@ -128,7 +128,7 @@ async def _copilotkit_single_post(request: Request) -> JSONResponse:  # type: ig
             }
 
             event_count = 0
-            async for event in agent.run(run_input):
+            async for event in agent.run(run_input):  # type: ignore[no-untyped-call]
                 event_count += 1
                 try:
                     evt = event.model_dump(by_alias=True)
@@ -159,7 +159,7 @@ async def _copilotkit_single_post(request: Request) -> JSONResponse:  # type: ig
         "frontend_url": body.get("frontendUrl"),
         "headers": request.headers,
     }
-    return JSONResponse(sdk.info(context=info_context))
+    return JSONResponse(sdk.info(context=info_context))  # type: ignore[arg-type]
 
 logger = structlog.get_logger()
 
@@ -171,7 +171,7 @@ class _Agent(LangGraphAGUIAgent):
     ag_ui_langgraph.LangGraphAgent does not define that method → AttributeError.
     """
 
-    def dict_repr(self) -> dict:  # type: ignore[override]
+    def dict_repr(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "description": getattr(self, "description", "") or "",
@@ -193,9 +193,9 @@ class _SDK(CopilotKitRemoteEndpoint):
     We transform the response so agents is a dict: {"default": {description, capabilities}}.
     """
 
-    def info(self, *, context: CopilotKitContext) -> dict:  # type: ignore[override]
+    def info(self, *, context: CopilotKitContext) -> dict[str, Any]:  # type: ignore[override]
         original = super().info(context=context)
-        agents_list: list[dict] = original.get("agents", [])
+        agents_list: list[dict[str, Any]] = original.get("agents", [])  # type: ignore[assignment]
         agents_dict = {
             a["name"]: {"description": a.get("description", ""), "capabilities": {}}
             for a in agents_list
