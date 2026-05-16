@@ -52,15 +52,17 @@ async def _copilotkit_threads(request: Request) -> JSONResponse:
 async def _copilotkit_single_post(request: Request):
     """Handle single-endpoint POST requests.
 
-    CopilotSidebar defaults to useSingleEndpoint=true, so ALL requests
+    CopilotSidebar defaults to useSingleEndpoint=true so ALL requests
     (info and execution) arrive at POST /api/copilotkit/ as a JSON envelope:
         {"method": "agent/run", "params": {"agentId": "default"}, "body": {...}}
 
-    The Python SDK's handler treats every POST / as an info call, so execution
-    never reaches handle_execute_agent.  We inspect the envelope's method field
-    and route execution requests to handle_execute_agent ourselves.
+    For execution we call agent.run() (the AG-UI async generator) directly
+    and stream the events as SSE.  The SDK's execute_agent() calls
+    agent.execute() which does not exist on LangGraphAGUIAgent, so we
+    bypass the SDK execution path entirely.
     """
-    from copilotkit.integrations.fastapi import handle_execute_agent
+    from ag_ui.core import RunAgentInput
+    from starlette.responses import StreamingResponse
 
     try:
         body = await request.json()
@@ -74,25 +76,46 @@ async def _copilotkit_single_post(request: Request):
         run_body: dict = body.get("body", {}) or {}
         agent_name: str = params.get("agentId", "default")
 
-        context = {
+        context: dict[str, Any] = {
             "properties": run_body.get("properties", {}),
             "frontend_url": run_body.get("frontendUrl"),
             "headers": request.headers,
         }
 
-        return handle_execute_agent(
-            sdk=sdk,
-            context=context,
-            thread_id=run_body.get("threadId", str(uuid4())),
-            node_name=run_body.get("nodeName"),
-            name=agent_name,
-            state=run_body.get("state", {}),
-            messages=run_body.get("messages", []),
-            actions=run_body.get("actions", []),
+        # Build the agent — _agents_factory validates the JWT and constructs it.
+        try:
+            agents = _agents_factory(context)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=401)
+
+        agent = next((a for a in agents if a.name == agent_name), None)
+        if agent is None:
+            return JSONResponse({"error": f"Agent '{agent_name}' not found"}, status_code=404)
+
+        run_input = RunAgentInput(
+            thread_id=run_body.get("threadId") or str(uuid4()),
+            run_id=str(uuid4()),
+            state=run_body.get("state") or {},
+            messages=run_body.get("messages") or [],
+            tools=[],
+            context=[],
+            forwarded_props=None,
         )
 
-    # Default: return info (for method == "" or method == "info")
-    info_context = {
+        async def _sse_stream():
+            import json as _json
+            async for event in agent.run(run_input):
+                data = (
+                    event.model_dump_json()
+                    if hasattr(event, "model_dump_json")
+                    else _json.dumps(event)
+                )
+                yield f"data: {data}\n\n"
+
+        return StreamingResponse(_sse_stream(), media_type="text/event-stream")
+
+    # Default: info (method == "" or method == "info")
+    info_context: dict[str, Any] = {
         "properties": body.get("properties", {}),
         "frontend_url": body.get("frontendUrl"),
         "headers": request.headers,
