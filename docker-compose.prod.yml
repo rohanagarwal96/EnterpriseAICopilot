@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   backend:
     build:
@@ -62,6 +60,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.prod
+    volumes:
+      - codebase_data:/data/paperless-ngx:ro
     environment:
       LANGSMITH_TRACING: "false"
     deploy:
@@ -90,7 +90,7 @@ services:
           memory: 2G
 
   redis:
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --maxmemory 192mb --maxmemory-policy allkeys-lru
     deploy:
       resources:
         limits:
