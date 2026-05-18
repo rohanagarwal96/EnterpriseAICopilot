@@ -36,10 +36,10 @@ async def search_jira(query: str) -> str:
     jql = f'project={s.jira_project_key} AND text~"{query}" ORDER BY updated DESC'
     try:
         async with get_jira_client() as client:
-            resp = await client.get(
-                "/rest/api/3/search",
-                params={"jql": jql, "maxResults": 10,
-                        "fields": "summary,status,labels,created,description"},
+            resp = await client.post(
+                "/rest/api/3/search/jql",
+                json={"jql": jql, "maxResults": 10,
+                      "fields": ["summary", "status", "labels", "created", "description"]},
             )
             resp.raise_for_status()
             data = resp.json()
@@ -79,10 +79,10 @@ async def list_open_issues(label: str = "") -> str:
     jql = f"project={s.jira_project_key} AND status=Open{label_clause} ORDER BY created DESC"
     try:
         async with get_jira_client() as client:
-            resp = await client.get(
-                "/rest/api/3/search",
-                params={"jql": jql, "maxResults": 25,
-                        "fields": "summary,status,labels,created,description"},
+            resp = await client.post(
+                "/rest/api/3/search/jql",
+                json={"jql": jql, "maxResults": 25,
+                      "fields": ["summary", "status", "labels", "created", "description"]},
             )
             resp.raise_for_status()
             data = resp.json()
@@ -103,10 +103,10 @@ async def get_recent_issues(days: int = 7) -> str:
     jql = f"project={s.jira_project_key} AND updated >= -{days}d ORDER BY updated DESC"
     try:
         async with get_jira_client() as client:
-            resp = await client.get(
-                "/rest/api/3/search",
-                params={"jql": jql, "maxResults": 20,
-                        "fields": "summary,status,labels,created,updated,description"},
+            resp = await client.post(
+                "/rest/api/3/search/jql",
+                json={"jql": jql, "maxResults": 20,
+                      "fields": ["summary", "status", "labels", "created", "updated", "description"]},
             )
             resp.raise_for_status()
             data = resp.json()
