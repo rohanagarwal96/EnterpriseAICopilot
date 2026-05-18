@@ -86,6 +86,9 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
       QDRANT_URL: "http://qdrant:6333"
       REDIS_URL: "redis://redis:6379/0"
+      MCP_CODEBASE_URL: "http://mcp-codebase:8001"
+      MCP_CONFLUENCE_URL: "http://mcp-confluence:8002"
+      MCP_JIRA_URL: "http://mcp-jira:8003"
     networks:
       - copilot-net
     healthcheck:

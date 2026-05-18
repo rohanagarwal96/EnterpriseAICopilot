@@ -42,7 +42,7 @@ function Root(): JSX.Element {
   return (
     <StrictMode>
       <ErrorBoundary>
-        <CopilotKit runtimeUrl={runtimeUrl} headers={{ Authorization: `Bearer ${token}` }} useSingleEndpoint={false}>
+        <CopilotKit runtimeUrl={runtimeUrl} headers={{ Authorization: `Bearer ${token}` }} useSingleEndpoint={true}>
           <App />
         </CopilotKit>
       </ErrorBoundary>

@@ -205,7 +205,7 @@ class _Agent(LangGraphAGUIAgent):  # type: ignore[misc]
 
         from ag_ui.core import RunAgentInput
 
-        messages_for_agent = [m for m in messages if m.get("role") != "tool"]
+        messages_for_agent = [m for m in (messages or []) if (m.get("role") if isinstance(m, dict) else getattr(m, "role", "")) != "tool"]
         run_input = RunAgentInput(
             thread_id=thread_id,
             run_id=str(uuid4()),
