@@ -6,10 +6,10 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev && rm -rf /var/lib/apt/lists/*
 RUN python -m venv /venv
 ENV PATH="/venv/bin:$PATH"
-COPY requirements.txt .
+COPY requirements-prod.txt .
 # md2cf pins requests==2.31.0 which conflicts with langchain-community>=2.32.5.
 # Install requirements first (gets requests>=2.32.5), then md2cf without deps.
-RUN pip install --no-cache-dir -r requirements.txt && \
+RUN pip install --no-cache-dir -r requirements-prod.txt && \
     pip install --no-cache-dir --no-deps md2cf==2.3.0
 
 # Stage 2: lean runtime image — no build tools, no test deps
