@@ -50,7 +50,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-23 | Inline Code Suggestion UI | spec/23-code-suggestion-ui | ✅ Complete |
 | SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ✅ Complete |
 | SPEC-25 | NL Query UI | spec/25-nl-query-ui | ✅ Complete |
-| SPEC-26 | Private VNet Deployment | spec/26-vnet-deployment | ⏳ Not Started |
+| SPEC-26 | Private VNet Deployment | spec/26-vnet-deployment | ✅ Complete |
 | SPEC-27 | Docker Production Compose | spec/27-docker-production | ✅ Complete |
 
 ## Setup & Running Locally
@@ -328,3 +328,13 @@ bash scripts/pre-merge-check.sh
 - Redis override uses `redis-stack-server` to preserve RediSearch module for langgraph
 - Integration test suite: 4 tests verifying health checks, nginx Server header, and prod env vars — skip guard detects when prod stack is not running
 - Tests: 163 backend unit + 56 root unit + 7 integration passing; 4 prod compose tests pass when prod stack is live
+
+### SPEC-26 — Private VNet Deployment (merged: 2026-05-18)
+- Added `infra/vnet.bicep`: VNet (10.0.0.0/16), 3 subnets (app/data/pe), 3 NSGs, NAT Gateway with static public IP
+- Added `infra/openai.bicep`: private endpoint for Azure OpenAI, private DNS zone + VNet link + DNS zone group
+- Added `infra/container-apps.bicep`: Log Analytics workspace, Container Apps Environment in app-subnet, 5 container apps (frontend external, backend+MCP internal)
+- Added `infra/main.bicep`: orchestrator — `bicep build --file infra/main.bicep` passes, produces valid ARM JSON
+- Added `infra/deploy.sh`: `bash infra/deploy.sh --resource-group <rg> --location eastus` CLI wrapper
+- Added `docs/deployment.md`: architecture diagram, prerequisites, numbered runbook, post-deployment checklist (5 acceptance criteria), rollback procedure
+- Updated `.env.example`: added `AZURE_SUBSCRIPTION_ID` and `ACR_NAME`
+- Bicep CLI v0.43.8 installed via winget; `bicep build` exits 0 — all Bicep syntax valid
