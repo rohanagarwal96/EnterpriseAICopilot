@@ -51,7 +51,7 @@ Test target codebase: [paperless-ngx](https://github.com/paperless-ngx/paperless
 | SPEC-24 | Documentation Generation UI | spec/24-doc-generation-ui | ✅ Complete |
 | SPEC-25 | NL Query UI | spec/25-nl-query-ui | ✅ Complete |
 | SPEC-26 | Private VNet Deployment | spec/26-vnet-deployment | ⏳ Not Started |
-| SPEC-27 | Docker Production Compose | spec/27-docker-production | ⏳ Not Started |
+| SPEC-27 | Docker Production Compose | spec/27-docker-production | ✅ Complete |
 
 ## Setup & Running Locally
 
@@ -316,3 +316,15 @@ bash scripts/pre-merge-check.sh
 - SQL toggle rendered only when backend answer includes a ```sql``` block
 - In-memory session history; clicking a history item repopulates the input
 - Tests: 11 passing, 0 failing
+
+### SPEC-27 — Docker Production Compose (merged: 2026-05-18)
+- Added `docker-compose.prod.yml` with resource limits for all 10 services
+- Multi-stage `Dockerfile.prod` for backend, frontend, and all 3 MCP servers
+- Frontend served by `nginx:alpine` (not Vite dev server); `nginx.conf` with SPA routing and `/api/` reverse proxy
+- Celery worker and beat included in production compose with `LANGSMITH_TRACING=false`
+- `codebase_data` named volume replaces bind mount for mcp-codebase
+- `scripts/build-all.sh` and `scripts/push-all.sh` for image management
+- `requirements-prod.txt` for all services (excludes ruff, mypy, pytest from prod images)
+- Redis override uses `redis-stack-server` to preserve RediSearch module for langgraph
+- Integration test suite: 4 tests verifying health checks, nginx Server header, and prod env vars — skip guard detects when prod stack is not running
+- Tests: 163 backend unit + 56 root unit + 7 integration passing; 4 prod compose tests pass when prod stack is live
