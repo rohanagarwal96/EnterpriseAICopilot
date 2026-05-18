@@ -39,6 +39,7 @@ az group create \
 echo "=== Deploying infra/main.bicep ==="
 az deployment group create \
   --resource-group "$RESOURCE_GROUP" \
+  --name main \
   --template-file infra/main.bicep \
   --parameters \
       prefix="$PREFIX" \
