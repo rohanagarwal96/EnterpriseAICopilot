@@ -19,6 +19,22 @@ import pytest
 REPO_ROOT = Path(__file__).parent.parent.parent
 COMPOSE_FILES: list[str] = ["-f", "docker-compose.yml", "-f", "docker-compose.prod.yml"]
 
+_PROD_STACK_RUNNING = False
+try:
+    _result = subprocess.run(
+        ["docker", "inspect", "--format={{.State.Health.Status}}", "copilot-frontend"],
+        capture_output=True, text=True, timeout=5,
+    )
+    _PROD_STACK_RUNNING = _result.stdout.strip() == "healthy"
+except Exception:
+    pass
+
+prod_stack_required = pytest.mark.skipif(
+    not _PROD_STACK_RUNNING,
+    reason="Production Docker Compose stack not running — start it with: "
+           "docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d",
+)
+
 
 def _compose_ps_q(service: str) -> str:
     result = subprocess.run(
@@ -44,6 +60,7 @@ def _docker_inspect(container_id: str) -> dict[str, Any]:
 
 
 @pytest.mark.integration
+@prod_stack_required
 def test_all_services_healthy() -> None:
     """All application services pass their Docker health checks."""
     services = ["backend", "frontend", "mcp-codebase", "mcp-confluence", "mcp-jira"]
@@ -62,6 +79,7 @@ def test_all_services_healthy() -> None:
 # docker-compose.prod.yml sets: ports: ["3001:80"] (avoids conflict with Vite dev port 3000)
 
 @pytest.mark.integration
+@prod_stack_required
 def test_frontend_served_by_nginx() -> None:
     """Frontend Server header must be nginx, not the Vite dev server."""
     with urllib.request.urlopen("http://localhost:3001", timeout=10) as response:
@@ -72,6 +90,7 @@ def test_frontend_served_by_nginx() -> None:
 
 
 @pytest.mark.integration
+@prod_stack_required
 def test_frontend_returns_react_app() -> None:
     """Frontend returns HTTP 200 with a built React HTML page."""
     try:
@@ -85,6 +104,7 @@ def test_frontend_returns_react_app() -> None:
 
 
 @pytest.mark.integration
+@prod_stack_required
 def test_langsmith_tracing_disabled_in_prod() -> None:
     """LANGSMITH_TRACING must equal 'false' in the backend container environment."""
     container_id = _compose_ps_q("backend")
