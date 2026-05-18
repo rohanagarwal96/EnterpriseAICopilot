@@ -222,22 +222,32 @@ class _Agent(LangGraphAGUIAgent):  # type: ignore[misc]
             "STATE_SNAPSHOT", "STATE_DELTA", "MESSAGES_SNAPSHOT",
         }
 
+        msg_id = str(uuid4())
+
         async def _ndjson_stream() -> "AsyncGenerator[str, None]":
-            async for event in self.run(run_input):  # type: ignore[no-untyped-call,misc]
-                try:
-                    evt = event.model_dump(by_alias=True)
-                except Exception:
-                    evt = event if isinstance(event, dict) else {}
+            try:
+                async for event in self.run(run_input):  # type: ignore[no-untyped-call,misc]
+                    try:
+                        evt = event.model_dump(by_alias=True)
+                    except Exception:
+                        evt = event if isinstance(event, dict) else {}
 
-                py_type: str = evt.get("type", "")
-                if py_type in skip_types:
-                    continue
+                    py_type: str = evt.get("type", "")
+                    if py_type in skip_types:
+                        continue
 
-                evt.pop("timestamp", None)
-                evt.pop("rawEvent", None)
-                evt = {k: v for k, v in evt.items() if v is not None}
+                    evt.pop("timestamp", None)
+                    evt.pop("rawEvent", None)
+                    evt = {k: v for k, v in evt.items() if v is not None}
 
-                yield _json.dumps(evt) + "\n"
+                    yield _json.dumps(evt) + "\n"
+            except Exception as exc:
+                # Emit a visible error message so the user isn't left with silence.
+                logger.error("agent_execute_error", error=str(exc))
+                error_text = f"⚠️ Agent error: {exc}"
+                yield _json.dumps({"type": "TEXT_MESSAGE_START", "messageId": msg_id, "role": "assistant"}) + "\n"
+                yield _json.dumps({"type": "TEXT_MESSAGE_CONTENT", "messageId": msg_id, "delta": error_text}) + "\n"
+                yield _json.dumps({"type": "TEXT_MESSAGE_END", "messageId": msg_id}) + "\n"
 
         return _ndjson_stream()
 

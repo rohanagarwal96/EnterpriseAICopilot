@@ -1,4 +1,6 @@
 """Natural language database query endpoint."""
+from uuid import uuid4
+
 from fastapi import APIRouter
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
@@ -24,15 +26,17 @@ async def nl_query(
     if cached:
         return {"answer": cached}
 
+    # Per-request thread_id: NL query is stateless, no multi-turn history needed.
+    thread_id = str(uuid4())
     agent, audit_cb = build_agent(
-        request.session_id,
+        thread_id,
         user_token=user.raw_token,
         user_scopes=user.scopes,
         mode="query",
         user_id=user.user_id,
     )
     config: RunnableConfig = {
-        "configurable": {"thread_id": request.session_id},
+        "configurable": {"thread_id": thread_id},
         "callbacks": [audit_cb],
     }
     result = await agent.ainvoke(

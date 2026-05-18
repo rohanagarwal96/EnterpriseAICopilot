@@ -1,5 +1,6 @@
 """Documentation generation endpoint."""
 from typing import Any, cast
+from uuid import uuid4
 
 import structlog
 from fastapi import APIRouter
@@ -23,15 +24,19 @@ async def generate_docs(
     user: UserContext = CurrentUser,
 ) -> dict[str, str]:
     """Generate documentation for a file, symbol, or inline source."""
+    # Use a per-request thread_id so each docs call starts from a clean slate.
+    # The session_id from the request is used for logging only; docs generation
+    # has no multi-turn state to preserve across requests.
+    thread_id = str(uuid4())
     agent, audit_cb = build_agent(
-        request.session_id,
+        thread_id,
         user_token=user.raw_token,
         user_scopes=user.scopes,
         mode="docs",
         user_id=user.user_id,
     )
     config: RunnableConfig = {
-        "configurable": {"thread_id": request.session_id},
+        "configurable": {"thread_id": thread_id},
         "callbacks": [audit_cb],
     }
     raw_result: Any = await agent.ainvoke(
