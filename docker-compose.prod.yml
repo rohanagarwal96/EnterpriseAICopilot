@@ -17,7 +17,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.prod
     ports:
-      - "3000:80"
+      - "3001:80"
     deploy:
       resources:
         limits:

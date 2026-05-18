@@ -58,13 +58,13 @@ def test_all_services_healthy() -> None:
         )
 
 
-# Port 3000 is the host-side mapping; Nginx listens on port 80 inside the container.
-# docker-compose.prod.yml sets: ports: ["3000:80"]
+# Port 3001 is the host-side mapping; Nginx listens on port 80 inside the container.
+# docker-compose.prod.yml sets: ports: ["3001:80"] (avoids conflict with Vite dev port 3000)
 
 @pytest.mark.integration
 def test_frontend_served_by_nginx() -> None:
     """Frontend Server header must be nginx, not the Vite dev server."""
-    with urllib.request.urlopen("http://localhost:3000", timeout=10) as response:
+    with urllib.request.urlopen("http://localhost:3001", timeout=10) as response:
         server_header = response.headers.get("Server", "")
     assert "nginx" in server_header.lower(), (
         f"Expected 'nginx' in Server header, got: '{server_header}'"
@@ -75,7 +75,7 @@ def test_frontend_served_by_nginx() -> None:
 def test_frontend_returns_react_app() -> None:
     """Frontend returns HTTP 200 with a built React HTML page."""
     try:
-        with urllib.request.urlopen("http://localhost:3000", timeout=10) as response:
+        with urllib.request.urlopen("http://localhost:3001", timeout=10) as response:
             body = response.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         raise AssertionError(f"Expected HTTP 200, got {exc.code}") from exc
