@@ -96,15 +96,22 @@ async def _copilotkit_single_post(request: Request) -> Response:
         if agent is None:
             return JSONResponse({"error": f"Agent '{agent_name}' not found"}, status_code=404)
 
-        # Strip tool-role messages from the frontend's history before passing to
-        # the agent.  ToolCallResultEvent uses a random message_id that doesn't
-        # match the checkpoint's ToolMessage id, so the merge logic in
-        # langgraph_default_merge_state sees them as "new" and appends them
-        # after the text response — producing an orphaned tool message that
-        # Azure OpenAI rejects with "tool must follow tool_calls".
-        # The LangGraph checkpointer already holds the real ToolMessages.
+        # The sidebar uses stateless=True (fresh MemorySaver per request), so
+        # full conversation history must come from the frontend payload.
+        # LangGraph strictly validates that every AIMessage with tool_calls is
+        # immediately followed by a ToolMessage (INVALID_CHAT_HISTORY error).
+        # The frontend includes tool-call AIMessages in its history but the
+        # corresponding ToolMessages have mismatched IDs after round-tripping.
+        # Safest approach: pass only user and final-response assistant messages
+        # (assistant messages without tool_calls). The agent will re-invoke tools
+        # on each turn as needed — the history provides conversational context.
         raw_messages = run_body.get("messages") or []
-        messages_for_agent = [m for m in raw_messages if m.get("role") != "tool"]
+        messages_for_agent = [
+            m for m in raw_messages
+            if m.get("role") not in ("tool",)
+            and not (m.get("role") == "assistant" and m.get("toolCalls"))
+            and not (m.get("role") == "assistant" and m.get("tool_calls"))
+        ]
 
         run_input = RunAgentInput(
             thread_id=run_body.get("threadId") or str(uuid4()),
@@ -205,7 +212,14 @@ class _Agent(LangGraphAGUIAgent):  # type: ignore[misc]
 
         from ag_ui.core import RunAgentInput
 
-        messages_for_agent = [m for m in (messages or []) if (m.get("role") if isinstance(m, dict) else getattr(m, "role", "")) != "tool"]
+        messages_for_agent = [
+            m for m in (messages or [])
+            if (m.get("role") if isinstance(m, dict) else getattr(m, "role", "")) not in ("tool",)
+            and not (
+                (m.get("role") if isinstance(m, dict) else getattr(m, "role", "")) == "assistant"
+                and (m.get("toolCalls") or m.get("tool_calls") if isinstance(m, dict) else getattr(m, "tool_calls", None))
+            )
+        ]
         run_input = RunAgentInput(
             thread_id=thread_id,
             run_id=str(uuid4()),
