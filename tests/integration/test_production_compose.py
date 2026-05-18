@@ -21,11 +21,16 @@ COMPOSE_FILES: list[str] = ["-f", "docker-compose.yml", "-f", "docker-compose.pr
 
 _PROD_STACK_RUNNING = False
 try:
+    # Check that copilot-frontend is healthy AND bound to the prod port (3001).
+    # The dev stack maps the frontend to port 3000; the prod stack maps it to 3001.
     _result = subprocess.run(
-        ["docker", "inspect", "--format={{.State.Health.Status}}", "copilot-frontend"],
+        ["docker", "inspect",
+         "--format={{.State.Health.Status}} {{range .NetworkSettings.Ports}}{{range .}}{{.HostPort}} {{end}}{{end}}",
+         "copilot-frontend"],
         capture_output=True, text=True, timeout=5,
     )
-    _PROD_STACK_RUNNING = _result.stdout.strip() == "healthy"
+    _out = _result.stdout.strip()
+    _PROD_STACK_RUNNING = _out.startswith("healthy") and "3001" in _out
 except Exception:
     pass
 
