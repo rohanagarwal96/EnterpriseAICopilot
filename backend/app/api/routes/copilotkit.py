@@ -311,6 +311,7 @@ def _agents_factory(context: dict[str, Any]) -> list[_Agent]:
             user_scopes=scopes,
             mode="default",
             user_id=user_id,
+            stateless=True,
         )
     except Exception as exc:
         # Avoid logger.exception: structlog 25.x passes locals_hide_dunder=True

@@ -1,4 +1,5 @@
 """LangGraph ReAct agent factory."""
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import create_react_agent
 
@@ -28,8 +29,16 @@ def build_agent(
     user_scopes: list[str],
     mode: str = "default",
     user_id: str = "",
+    stateless: bool = False,
 ) -> tuple[CompiledStateGraph, AuditCallbackHandler]:  # type: ignore[type-arg]
     """Build a compiled LangGraph ReAct agent and its audit callback.
+
+    Args:
+        stateless: When True, use an in-process MemorySaver instead of Redis.
+            Use this for endpoints where the caller supplies full message history
+            on every request (e.g. CopilotKit sidebar) so cross-restart
+            persistence is unnecessary and Redis checkpoint serialization bugs
+            don't affect reliability.
 
     Returns:
         Tuple of (agent, audit_cb). Callers must add audit_cb to RunnableConfig:
@@ -42,10 +51,11 @@ def build_agent(
     audit_cb = AuditCallbackHandler(
         session_id=session_id, user_id=user_id, mode=mode
     )
+    checkpointer = MemorySaver() if stateless else get_memory()
     agent = create_react_agent(
         model=get_llm(streaming=True),
         tools=tools,
-        checkpointer=get_memory(),
+        checkpointer=checkpointer,
         prompt=system_prompt,
     )
     return agent, audit_cb
