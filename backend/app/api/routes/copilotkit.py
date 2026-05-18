@@ -165,10 +165,15 @@ logger = structlog.get_logger()
 
 
 class _Agent(LangGraphAGUIAgent):  # type: ignore[misc]
-    """Fixes the broken super().dict_repr() call in copilotkit 0.1.89.
+    """Wraps LangGraphAGUIAgent for copilotkit 0.1.89 compatibility.
 
-    LangGraphAGUIAgent.dict_repr() calls super().dict_repr() but its parent
-    ag_ui_langgraph.LangGraphAgent does not define that method → AttributeError.
+    Fixes two issues:
+    1. dict_repr() — super().dict_repr() fails because LangGraphAgent doesn't
+       define it; we return a plain dict directly.
+    2. execute() — Agent base class declares it abstract but LangGraphAGUIAgent
+       never implements it; the SDK calls agent.execute() on the REST transport
+       path (/agent/{name}/run). We implement it by building a RunAgentInput
+       and delegating to self.run().
     """
 
     def dict_repr(self) -> dict[str, Any]:
@@ -177,6 +182,64 @@ class _Agent(LangGraphAGUIAgent):  # type: ignore[misc]
             "description": getattr(self, "description", "") or "",
             "type": "langgraph_agui",
         }
+
+    def execute(  # type: ignore[override]
+        self,
+        *,
+        state: dict[str, Any],
+        messages: list[Any],
+        thread_id: str,
+        node_name: str | None = None,
+        config: dict[str, Any] | None = None,
+        actions: list[Any] | None = None,
+        meta_events: list[Any] | None = None,
+        **_kwargs: Any,
+    ) -> "AsyncGenerator[str, None]":
+        """Bridge the SDK's execute() call to LangGraphAGUIAgent.run().
+
+        Returns an async generator that yields NDJSON lines — consumed by
+        handle_execute_agent's StreamingResponse(events, media_type="application/json").
+        """
+        import json as _json
+        from uuid import uuid4
+
+        from ag_ui.core import RunAgentInput
+
+        messages_for_agent = [m for m in messages if m.get("role") != "tool"]
+        run_input = RunAgentInput(
+            thread_id=thread_id,
+            run_id=str(uuid4()),
+            state=state or {},
+            messages=messages_for_agent,
+            tools=[],
+            context=[],
+            forwarded_props=None,
+        )
+
+        skip_types = {
+            "RAW", "STEP_STARTED", "STEP_FINISHED",
+            "NODE_STARTED", "NODE_FINISHED",
+            "STATE_SNAPSHOT", "STATE_DELTA", "MESSAGES_SNAPSHOT",
+        }
+
+        async def _ndjson_stream() -> "AsyncGenerator[str, None]":
+            async for event in self.run(run_input):  # type: ignore[no-untyped-call,misc]
+                try:
+                    evt = event.model_dump(by_alias=True)
+                except Exception:
+                    evt = event if isinstance(event, dict) else {}
+
+                py_type: str = evt.get("type", "")
+                if py_type in skip_types:
+                    continue
+
+                evt.pop("timestamp", None)
+                evt.pop("rawEvent", None)
+                evt = {k: v for k, v in evt.items() if v is not None}
+
+                yield _json.dumps(evt) + "\n"
+
+        return _ndjson_stream()
 
 
 class _SDK(CopilotKitRemoteEndpoint):  # type: ignore[misc]
