@@ -4,6 +4,17 @@ param prefix string
 @description('Azure region for deployment')
 param location string
 
+// ── Subnet CIDR allocations ──────────────────────────────────────────────────
+
+var appSubnetPrefix = '10.0.1.0/24'
+var dataSubnetPrefix = '10.0.2.0/24'
+var peSubnetPrefix = '10.0.3.0/24'
+
+// Outbound rules are intentionally not defined on these NSGs.
+// Container Apps requires outbound internet access (Azure management plane, ACR pulls,
+// health probes). Outbound egress is controlled at the network level by routing all
+// traffic through the NAT Gateway, which provides a fixed public IP for Atlassian allowlisting.
+
 // ── Static public IP for NAT Gateway ────────────────────────────────────────
 
 resource natPublicIp 'Microsoft.Network/publicIPAddresses@2023-04-01' = {
@@ -76,7 +87,7 @@ resource dataNsg 'Microsoft.Network/networkSecurityGroups@2023-04-01' = {
           protocol: '*'
           access: 'Allow'
           direction: 'Inbound'
-          sourceAddressPrefix: '10.0.1.0/24'
+          sourceAddressPrefix: appSubnetPrefix
           sourcePortRange: '*'
           destinationAddressPrefix: '*'
           destinationPortRange: '*'
@@ -113,7 +124,7 @@ resource peNsg 'Microsoft.Network/networkSecurityGroups@2023-04-01' = {
           protocol: '*'
           access: 'Allow'
           direction: 'Inbound'
-          sourceAddressPrefix: '10.0.1.0/24'
+          sourceAddressPrefix: appSubnetPrefix
           sourcePortRange: '*'
           destinationAddressPrefix: '*'
           destinationPortRange: '*'
@@ -148,7 +159,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2023-04-01' = {
         // app-subnet: Container Apps + outbound via NAT Gateway
         name: 'app-subnet'
         properties: {
-          addressPrefix: '10.0.1.0/24'
+          addressPrefix: appSubnetPrefix
           networkSecurityGroup: { id: appNsg.id }
           natGateway: { id: natGateway.id }
           delegations: [
@@ -163,7 +174,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2023-04-01' = {
         // data-subnet: Qdrant, Redis, Postgres private endpoints
         name: 'data-subnet'
         properties: {
-          addressPrefix: '10.0.2.0/24'
+          addressPrefix: dataSubnetPrefix
           networkSecurityGroup: { id: dataNsg.id }
           privateEndpointNetworkPolicies: 'Disabled'
         }
@@ -172,7 +183,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2023-04-01' = {
         // pe-subnet: Azure OpenAI private endpoint
         name: 'pe-subnet'
         properties: {
-          addressPrefix: '10.0.3.0/24'
+          addressPrefix: peSubnetPrefix
           networkSecurityGroup: { id: peNsg.id }
           privateEndpointNetworkPolicies: 'Disabled'
         }
