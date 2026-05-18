@@ -90,7 +90,7 @@ services:
           memory: 2G
 
   redis:
-    command: redis-server --maxmemory 192mb --maxmemory-policy allkeys-lru
+    command: redis-stack-server --maxmemory 192mb --maxmemory-policy allkeys-lru
     deploy:
       resources:
         limits:
