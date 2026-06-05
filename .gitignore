@@ -1,7 +1,21 @@
+# Project instructions — keep off remote
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+.cursorrules
+.windsurfrules
+
 # Secrets — never commit
 .env
 .env.local
 .env.*.local
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials.json
+service-account*.json
 
 # Python
 *.pyc
@@ -40,8 +54,10 @@ desktop.ini
 *.swp
 *.swo
 
-# Claude internal
+# Claude / AI tooling internals
 .claude/
+.cursor/
+.windsurf/
 
 # Data
 data/
